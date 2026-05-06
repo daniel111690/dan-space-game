@@ -1,0 +1,3284 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>DAN Vuela en su Nave</title>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #02040d;
+    overflow: hidden;
+    color: white;
+    font-family: Arial, Helvetica, sans-serif;
+  }
+  canvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+    background: #02040d;
+  }
+  #langSelect {
+    position: fixed;
+    right: 14px;
+    top: 12px;
+    z-index: 10;
+    background: rgba(5, 12, 30, 0.92);
+    color: white;
+    border: 1px solid rgb(80,160,255);
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-weight: bold;
+    outline: none;
+    box-shadow: 0 0 15px rgba(80,160,255,0.28);
+  }
+  #accountBox {
+    position: fixed;
+    left: 50%;
+    top: 58%;
+    transform: translate(-50%, -50%);
+    z-index: 20;
+    display: none;
+    width: min(560px, 88vw);
+    padding: 26px;
+    border: 1px solid rgb(80,160,255);
+    border-radius: 24px;
+    background:
+      linear-gradient(135deg, rgba(7, 18, 45, 0.96), rgba(3, 6, 18, 0.92)),
+      radial-gradient(circle at 20% 0%, rgba(80,160,255,0.16), transparent 50%);
+    box-shadow:
+      0 0 40px rgba(80,160,255,0.32),
+      inset 0 0 30px rgba(255,210,95,0.06);
+    text-align: center;
+    backdrop-filter: blur(10px);
+  }
+  #accountBox input {
+    width: calc(100% - 28px);
+    padding: 14px;
+    border-radius: 12px;
+    border: 1px solid rgb(255,230,70);
+    background: rgba(0,0,0,0.45);
+    color: white;
+    font-size: 22px;
+    font-weight: bold;
+    text-align: center;
+    outline: none;
+  }
+  #accountBox button {
+    margin-top: 16px;
+    width: 100%;
+    padding: 14px;
+    border-radius: 12px;
+    border: 1px solid rgb(80,255,120);
+    background: rgba(20, 80, 55, 0.9);
+    color: white;
+    font-size: 22px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  #accountHelp {
+    margin-top: 10px;
+    color: rgb(180,200,220);
+    font-weight: bold;
+  }
+
+  #mathInputBox {
+    position: fixed;
+    left: 50%;
+    top: 58%;
+    transform: translate(-50%, -50%);
+    z-index: 25;
+    display: none;
+    width: min(460px, 84vw);
+    padding: 22px;
+    border: 1px solid rgb(255,210,95);
+    border-radius: 22px;
+    background: linear-gradient(135deg, rgba(8,14,32,0.96), rgba(3,6,18,0.94));
+    box-shadow: 0 0 35px rgba(255,210,95,0.30);
+    text-align: center;
+  }
+  #mathAnswer {
+    width: calc(100% - 28px);
+    padding: 14px;
+    border-radius: 12px;
+    border: 1px solid rgb(255,210,95);
+    background: rgba(0,0,0,0.45);
+    color: white;
+    font-size: 28px;
+    font-weight: bold;
+    text-align: center;
+    outline: none;
+  }
+  #mathSubmit {
+    margin-top: 14px;
+    width: 100%;
+    padding: 13px;
+    border-radius: 12px;
+    border: 1px solid rgb(80,255,120);
+    background: rgba(20,80,55,0.9);
+    color: white;
+    font-size: 22px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<select id="langSelect"></select>
+<div id="accountBox">
+  <input id="accountName" maxlength="24" placeholder="Daniel.2332432" />
+  <button id="createAccountBtn">CREAR CUENTA</button>
+  <div id="accountHelp">Ejemplo: Daniel.2332432</div>
+</div>
+<div id="mathInputBox">
+  <input id="mathAnswer" inputmode="numeric" placeholder="Answer" />
+  <button id="mathSubmit">CHECK</button>
+</div>
+<canvas id="game"></canvas>
+
+<script>
+/*
+  DAN VUELA EN SU NAVE
+  JavaScript + HTML Canvas.
+
+  Controles:
+  W A S D = mover
+  SPACE = disparar / iniciar / continuar
+  R = reiniciar
+  M = menu principal
+
+  Mejoras:
+  En el menu de mejoras puedes dar clic en los botones.
+  Tambien puedes usar U, I, O.
+*/
+
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const langSelect = document.getElementById("langSelect");
+const mathInputBox = document.getElementById("mathInputBox");
+const mathAnswer = document.getElementById("mathAnswer");
+const mathSubmit = document.getElementById("mathSubmit");
+const accountBox = document.getElementById("accountBox");
+const accountNameInput = document.getElementById("accountName");
+const createAccountBtn = document.getElementById("createAccountBtn");
+const accountHelp = document.getElementById("accountHelp");
+
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+resizeCanvas();
+window.addEventListener("resize", () => {
+  resizeCanvas();
+  createStars();
+});
+
+const C = {
+  bg: "rgb(2,4,13)",
+  white: "rgb(245,248,255)",
+  dim: "rgb(125,150,180)",
+  cyan: "rgb(80,160,255)",
+  blue: "rgb(65,120,255)",
+  darkBlue: "rgb(15,45,90)",
+  yellow: "rgb(255,230,70)",
+  orange: "rgb(255,140,45)",
+  red: "rgb(255,60,70)",
+  green: "rgb(85,255,120)",
+  purple: "rgb(160,105,255)",
+  pink: "rgb(255,90,190)",
+  gray: "rgb(120,130,150)",
+  darkGray: "rgb(45,50,65)",
+  gold: "rgb(255,210,95)",
+  diamond: "rgb(185,245,255)"
+};
+
+const LANGS = [
+  ["es", "Español"],
+  ["en", "English"],
+  ["zh", "中文"],
+  ["hi", "हिन्दी"],
+  ["ar", "العربية"],
+  ["fr", "Français"],
+  ["bn", "বাংলা"],
+  ["pt", "Português"],
+  ["ru", "Русский"],
+  ["ur", "اردو"],
+  ["id", "Bahasa Indonesia"],
+  ["de", "Deutsch"],
+  ["ja", "日本語"],
+  ["sw", "Kiswahili"],
+  ["mr", "मराठी"],
+  ["te", "తెలుగు"],
+  ["tr", "Türkçe"],
+  ["ta", "தமிழ்"],
+  ["vi", "Tiếng Việt"],
+  ["ko", "한국어"]
+];
+
+const T = {
+  "es": {
+    "title": "DAN VUELA EN SU NAVE",
+    "start": "Presiona SPACE para iniciar",
+    "direction": "DAN vuela de DERECHA a IZQUIERDA",
+    "point": "La punta de la nave mira hacia donde vuela",
+    "controls": "WASD = mover     SPACE = disparar",
+    "level": "Nivel",
+    "lives": "Vidas",
+    "coins": "Monedas",
+    "score": "Score",
+    "kills": "Kills",
+    "boss": "BOSS EN CAMINO",
+    "harder": "La dificultad subió",
+    "completed": "COMPLETADO",
+    "prepare": "Prepárate para el NIVEL",
+    "availableCoins": "Monedas disponibles",
+    "reward": "Recompensa de nivel",
+    "upgrades": "MEJORAS",
+    "gun": "Pistolas",
+    "engine": "Motor",
+    "shield": "Escudo",
+    "cost": "Costo",
+    "upgrade": "MEJORAR",
+    "continue": "CONTINUAR",
+    "gameover": "GAME OVER",
+    "finalScore": "Score final",
+    "reached": "Nivel alcanzado",
+    "restart": "R = reiniciar",
+    "menu": "M = menú principal",
+    "leaderboard": "LEADERBOARD",
+    "noScores": "Sin scores todavía",
+    "clickUpgrade": "Da clic en MEJORAR o usa U / I / O"
+  },
+  "en": {
+    "title": "DAN FLIES HIS SHIP",
+    "start": "Press SPACE to start",
+    "direction": "DAN flies from RIGHT to LEFT",
+    "point": "The ship nose points where it flies",
+    "controls": "WASD = move     SPACE = shoot",
+    "level": "Level",
+    "lives": "Lives",
+    "coins": "Coins",
+    "score": "Score",
+    "kills": "Kills",
+    "boss": "BOSS INCOMING",
+    "harder": "Difficulty increased",
+    "completed": "COMPLETED",
+    "prepare": "Get ready for LEVEL",
+    "availableCoins": "Available coins",
+    "reward": "Level reward",
+    "upgrades": "UPGRADES",
+    "gun": "Guns",
+    "engine": "Engine",
+    "shield": "Shield",
+    "cost": "Cost",
+    "upgrade": "UPGRADE",
+    "continue": "CONTINUE",
+    "gameover": "GAME OVER",
+    "finalScore": "Final score",
+    "reached": "Level reached",
+    "restart": "R = restart",
+    "menu": "M = main menu",
+    "leaderboard": "LEADERBOARD",
+    "noScores": "No scores yet",
+    "clickUpgrade": "Click UPGRADE or use U / I / O"
+  },
+  "zh": {
+    "title": "丹驾驶飞船",
+    "start": "按 SPACE 开始",
+    "direction": "丹从右向左飞行",
+    "point": "飞船尖端朝向飞行方向",
+    "controls": "WASD = 移动     SPACE = 射击",
+    "level": "等级",
+    "lives": "生命",
+    "coins": "金币",
+    "score": "分数",
+    "kills": "击毁",
+    "boss": "BOSS 来了",
+    "harder": "难度提升",
+    "completed": "完成",
+    "prepare": "准备进入等级",
+    "availableCoins": "可用金币",
+    "reward": "等级奖励",
+    "upgrades": "升级",
+    "gun": "武器",
+    "engine": "引擎",
+    "shield": "护盾",
+    "cost": "费用",
+    "upgrade": "升级",
+    "continue": "继续",
+    "gameover": "游戏结束",
+    "finalScore": "最终分数",
+    "reached": "达到等级",
+    "restart": "R = 重新开始",
+    "menu": "M = 主菜单",
+    "leaderboard": "排行榜",
+    "noScores": "还没有分数",
+    "clickUpgrade": "点击升级或使用 U / I / O"
+  },
+  "hi": {
+    "title": "डैन अपनी स्पेसशिप उड़ाता है",
+    "start": "शुरू करने के लिए SPACE दबाएँ",
+    "direction": "डैन दाएँ से बाएँ उड़ता है",
+    "point": "जहाज़ की नोक उड़ान की दिशा में है",
+    "controls": "WASD = चलना     SPACE = गोली चलाना",
+    "level": "लेवल",
+    "lives": "जान",
+    "coins": "सिक्के",
+    "score": "स्कोर",
+    "kills": "किल्स",
+    "boss": "बॉस आ रहा है",
+    "harder": "मुश्किल बढ़ गई",
+    "completed": "पूरा",
+    "prepare": "लेवल के लिए तैयार हो जाओ",
+    "availableCoins": "उपलब्ध सिक्के",
+    "reward": "लेवल इनाम",
+    "upgrades": "अपग्रेड",
+    "gun": "गन",
+    "engine": "इंजन",
+    "shield": "शील्ड",
+    "cost": "कीमत",
+    "upgrade": "अपग्रेड",
+    "continue": "जारी रखें",
+    "gameover": "गेम ओवर",
+    "finalScore": "अंतिम स्कोर",
+    "reached": "पहुँचा लेवल",
+    "restart": "R = फिर शुरू",
+    "menu": "M = मुख्य मेनू",
+    "leaderboard": "लीडरबोर्ड",
+    "noScores": "अभी कोई स्कोर नहीं",
+    "clickUpgrade": "अपग्रेड क्लिक करें या U / I / O दबाएँ"
+  },
+  "ar": {
+    "title": "دان يطير بسفينته",
+    "start": "اضغط SPACE للبدء",
+    "direction": "دان يطير من اليمين إلى اليسار",
+    "point": "مقدمة السفينة تشير لاتجاه الطيران",
+    "controls": "WASD = حركة     SPACE = إطلاق",
+    "level": "المستوى",
+    "lives": "الحياة",
+    "coins": "العملات",
+    "score": "النقاط",
+    "kills": "الإسقاطات",
+    "boss": "الزعيم قادم",
+    "harder": "زادت الصعوبة",
+    "completed": "اكتمل",
+    "prepare": "استعد للمستوى",
+    "availableCoins": "العملات المتاحة",
+    "reward": "مكافأة المستوى",
+    "upgrades": "ترقيات",
+    "gun": "الأسلحة",
+    "engine": "المحرك",
+    "shield": "الدرع",
+    "cost": "التكلفة",
+    "upgrade": "ترقية",
+    "continue": "متابعة",
+    "gameover": "انتهت اللعبة",
+    "finalScore": "النقاط النهائية",
+    "reached": "المستوى الذي وصلت إليه",
+    "restart": "R = إعادة",
+    "menu": "M = القائمة",
+    "leaderboard": "لوحة الصدارة",
+    "noScores": "لا توجد نقاط بعد",
+    "clickUpgrade": "اضغط ترقية أو استخدم U / I / O"
+  },
+  "fr": {
+    "title": "DAN PILOTE SON VAISSEAU",
+    "start": "Appuie sur SPACE pour commencer",
+    "direction": "DAN vole de DROITE à GAUCHE",
+    "point": "Le nez du vaisseau pointe vers sa direction",
+    "controls": "WASD = bouger     SPACE = tirer",
+    "level": "Niveau",
+    "lives": "Vies",
+    "coins": "Pièces",
+    "score": "Score",
+    "kills": "Éliminations",
+    "boss": "BOSS EN APPROCHE",
+    "harder": "Difficulté augmentée",
+    "completed": "TERMINÉ",
+    "prepare": "Prépare-toi pour le NIVEAU",
+    "availableCoins": "Pièces disponibles",
+    "reward": "Récompense du niveau",
+    "upgrades": "AMÉLIORATIONS",
+    "gun": "Armes",
+    "engine": "Moteur",
+    "shield": "Bouclier",
+    "cost": "Coût",
+    "upgrade": "AMÉLIORER",
+    "continue": "CONTINUER",
+    "gameover": "GAME OVER",
+    "finalScore": "Score final",
+    "reached": "Niveau atteint",
+    "restart": "R = recommencer",
+    "menu": "M = menu principal",
+    "leaderboard": "CLASSEMENT",
+    "noScores": "Aucun score",
+    "clickUpgrade": "Clique AMÉLIORER ou utilise U / I / O"
+  },
+  "bn": {
+    "title": "ড্যান তার স্পেসশিপ উড়ায়",
+    "start": "শুরু করতে SPACE চাপুন",
+    "direction": "ড্যান ডান থেকে বামে উড়ে",
+    "point": "জাহাজের মাথা উড়ার দিকে থাকে",
+    "controls": "WASD = চলা     SPACE = গুলি",
+    "level": "লেভেল",
+    "lives": "জীবন",
+    "coins": "কয়েন",
+    "score": "স্কোর",
+    "kills": "কিল",
+    "boss": "বস আসছে",
+    "harder": "কঠিন হলো",
+    "completed": "সম্পূর্ণ",
+    "prepare": "লেভেলের জন্য প্রস্তুত হও",
+    "availableCoins": "কয়েন আছে",
+    "reward": "লেভেল পুরস্কার",
+    "upgrades": "আপগ্রেড",
+    "gun": "গান",
+    "engine": "ইঞ্জিন",
+    "shield": "শিল্ড",
+    "cost": "খরচ",
+    "upgrade": "আপগ্রেড",
+    "continue": "চালিয়ে যাও",
+    "gameover": "গেম ওভার",
+    "finalScore": "শেষ স্কোর",
+    "reached": "পৌঁছানো লেভেল",
+    "restart": "R = আবার শুরু",
+    "menu": "M = মেনু",
+    "leaderboard": "লিডারবোর্ড",
+    "noScores": "এখনো স্কোর নেই",
+    "clickUpgrade": "আপগ্রেড ক্লিক করো বা U / I / O ব্যবহার করো"
+  },
+  "pt": {
+    "title": "DAN VOA NA SUA NAVE",
+    "start": "Pressione SPACE para começar",
+    "direction": "DAN voa da DIREITA para a ESQUERDA",
+    "point": "A ponta da nave aponta para onde ela voa",
+    "controls": "WASD = mover     SPACE = atirar",
+    "level": "Nível",
+    "lives": "Vidas",
+    "coins": "Moedas",
+    "score": "Pontuação",
+    "kills": "Abates",
+    "boss": "CHEFE CHEGANDO",
+    "harder": "Dificuldade aumentou",
+    "completed": "COMPLETO",
+    "prepare": "Prepare-se para o NÍVEL",
+    "availableCoins": "Moedas disponíveis",
+    "reward": "Recompensa do nível",
+    "upgrades": "MELHORIAS",
+    "gun": "Armas",
+    "engine": "Motor",
+    "shield": "Escudo",
+    "cost": "Custo",
+    "upgrade": "MELHORAR",
+    "continue": "CONTINUAR",
+    "gameover": "FIM DE JOGO",
+    "finalScore": "Pontuação final",
+    "reached": "Nível alcançado",
+    "restart": "R = reiniciar",
+    "menu": "M = menu principal",
+    "leaderboard": "RANKING",
+    "noScores": "Sem pontuações ainda",
+    "clickUpgrade": "Clique MELHORAR ou use U / I / O"
+  },
+  "ru": {
+    "title": "ДЭН ЛЕТИТ НА КОРАБЛЕ",
+    "start": "Нажми SPACE для старта",
+    "direction": "Дэн летит СПРАВА НАЛЕВО",
+    "point": "Нос корабля смотрит по направлению полёта",
+    "controls": "WASD = движение     SPACE = стрелять",
+    "level": "Уровень",
+    "lives": "Жизни",
+    "coins": "Монеты",
+    "score": "Очки",
+    "kills": "Убийства",
+    "boss": "БОСС ПРИБЛИЖАЕТСЯ",
+    "harder": "Сложность выросла",
+    "completed": "ЗАВЕРШЁН",
+    "prepare": "Готовься к УРОВНЮ",
+    "availableCoins": "Доступные монеты",
+    "reward": "Награда уровня",
+    "upgrades": "УЛУЧШЕНИЯ",
+    "gun": "Оружие",
+    "engine": "Двигатель",
+    "shield": "Щит",
+    "cost": "Цена",
+    "upgrade": "УЛУЧШИТЬ",
+    "continue": "ПРОДОЛЖИТЬ",
+    "gameover": "ИГРА ОКОНЧЕНА",
+    "finalScore": "Итоговые очки",
+    "reached": "Достигнутый уровень",
+    "restart": "R = заново",
+    "menu": "M = главное меню",
+    "leaderboard": "ТАБЛИЦА ЛИДЕРОВ",
+    "noScores": "Пока нет очков",
+    "clickUpgrade": "Нажми УЛУЧШИТЬ или U / I / O"
+  },
+  "ur": {
+    "title": "ڈین اپنی خلائی جہاز اڑاتا ہے",
+    "start": "شروع کرنے کے لیے SPACE دبائیں",
+    "direction": "ڈین دائیں سے بائیں اڑتا ہے",
+    "point": "جہاز کی نوک اڑنے کی سمت میں ہے",
+    "controls": "WASD = حرکت     SPACE = فائر",
+    "level": "لیول",
+    "lives": "جانیں",
+    "coins": "سکے",
+    "score": "اسکور",
+    "kills": "کلز",
+    "boss": "باس آ رہا ہے",
+    "harder": "مشکل بڑھ گئی",
+    "completed": "مکمل",
+    "prepare": "لیول کے لیے تیار ہو جائیں",
+    "availableCoins": "دستیاب سکے",
+    "reward": "لیول انعام",
+    "upgrades": "اپ گریڈ",
+    "gun": "گنز",
+    "engine": "انجن",
+    "shield": "شیلڈ",
+    "cost": "قیمت",
+    "upgrade": "اپ گریڈ",
+    "continue": "جاری رکھیں",
+    "gameover": "گیم اوور",
+    "finalScore": "آخری اسکور",
+    "reached": "پہنچا ہوا لیول",
+    "restart": "R = دوبارہ شروع",
+    "menu": "M = مین مینو",
+    "leaderboard": "لیڈر بورڈ",
+    "noScores": "ابھی کوئی اسکور نہیں",
+    "clickUpgrade": "اپ گریڈ پر کلک کریں یا U / I / O استعمال کریں"
+  },
+  "id": {
+    "title": "DAN MENERBANGKAN KAPALNYA",
+    "start": "Tekan SPACE untuk mulai",
+    "direction": "DAN terbang dari KANAN ke KIRI",
+    "point": "Hidung kapal mengarah ke arah terbang",
+    "controls": "WASD = bergerak     SPACE = tembak",
+    "level": "Level",
+    "lives": "Nyawa",
+    "coins": "Koin",
+    "score": "Skor",
+    "kills": "Kill",
+    "boss": "BOSS DATANG",
+    "harder": "Kesulitan naik",
+    "completed": "SELESAI",
+    "prepare": "Bersiap untuk LEVEL",
+    "availableCoins": "Koin tersedia",
+    "reward": "Hadiah level",
+    "upgrades": "UPGRADE",
+    "gun": "Senjata",
+    "engine": "Mesin",
+    "shield": "Perisai",
+    "cost": "Biaya",
+    "upgrade": "UPGRADE",
+    "continue": "LANJUT",
+    "gameover": "GAME OVER",
+    "finalScore": "Skor akhir",
+    "reached": "Level tercapai",
+    "restart": "R = ulang",
+    "menu": "M = menu utama",
+    "leaderboard": "PAPAN SKOR",
+    "noScores": "Belum ada skor",
+    "clickUpgrade": "Klik UPGRADE atau gunakan U / I / O"
+  },
+  "de": {
+    "title": "DAN FLIEGT SEIN SCHIFF",
+    "start": "Drücke SPACE zum Starten",
+    "direction": "DAN fliegt von RECHTS nach LINKS",
+    "point": "Die Spitze zeigt in Flugrichtung",
+    "controls": "WASD = bewegen     SPACE = schießen",
+    "level": "Level",
+    "lives": "Leben",
+    "coins": "Münzen",
+    "score": "Punkte",
+    "kills": "Kills",
+    "boss": "BOSS KOMMT",
+    "harder": "Schwierigkeit erhöht",
+    "completed": "GESCHAFFT",
+    "prepare": "Bereit für LEVEL",
+    "availableCoins": "Verfügbare Münzen",
+    "reward": "Level-Belohnung",
+    "upgrades": "UPGRADES",
+    "gun": "Waffen",
+    "engine": "Motor",
+    "shield": "Schild",
+    "cost": "Kosten",
+    "upgrade": "UPGRADE",
+    "continue": "WEITER",
+    "gameover": "GAME OVER",
+    "finalScore": "Endpunktzahl",
+    "reached": "Erreichtes Level",
+    "restart": "R = Neustart",
+    "menu": "M = Hauptmenü",
+    "leaderboard": "BESTENLISTE",
+    "noScores": "Noch keine Punkte",
+    "clickUpgrade": "Klicke UPGRADE oder nutze U / I / O"
+  },
+  "ja": {
+    "title": "ダンの宇宙船",
+    "start": "SPACEで開始",
+    "direction": "ダンは右から左へ飛ぶ",
+    "point": "船首は飛ぶ方向を向く",
+    "controls": "WASD = 移動     SPACE = 攻撃",
+    "level": "レベル",
+    "lives": "ライフ",
+    "coins": "コイン",
+    "score": "スコア",
+    "kills": "撃破",
+    "boss": "ボス接近",
+    "harder": "難易度アップ",
+    "completed": "クリア",
+    "prepare": "次のレベルへ",
+    "availableCoins": "使用可能コイン",
+    "reward": "レベル報酬",
+    "upgrades": "アップグレード",
+    "gun": "武器",
+    "engine": "エンジン",
+    "shield": "シールド",
+    "cost": "コスト",
+    "upgrade": "強化",
+    "continue": "続ける",
+    "gameover": "ゲームオーバー",
+    "finalScore": "最終スコア",
+    "reached": "到達レベル",
+    "restart": "R = 再開",
+    "menu": "M = メニュー",
+    "leaderboard": "ランキング",
+    "noScores": "まだスコアなし",
+    "clickUpgrade": "強化をクリック または U / I / O"
+  },
+  "sw": {
+    "title": "DAN ANARUSHA MELI YAKE",
+    "start": "Bonyeza SPACE kuanza",
+    "direction": "DAN anaruka kutoka KULIA kwenda KUSHOTO",
+    "point": "Ncha ya meli inaelekea inaporuka",
+    "controls": "WASD = songa     SPACE = fyatua",
+    "level": "Kiwango",
+    "lives": "Maisha",
+    "coins": "Sarafu",
+    "score": "Alama",
+    "kills": "Mauaji",
+    "boss": "BOSI ANAKUJA",
+    "harder": "Ugumu umeongezeka",
+    "completed": "IMEKAMILIKA",
+    "prepare": "Jiandae kwa KIWANGO",
+    "availableCoins": "Sarafu zilizopo",
+    "reward": "Zawadi ya kiwango",
+    "upgrades": "MABORESHO",
+    "gun": "Silaha",
+    "engine": "Injini",
+    "shield": "Ngao",
+    "cost": "Gharama",
+    "upgrade": "BORESHA",
+    "continue": "ENDELEA",
+    "gameover": "MCHEZO UMEKWISHA",
+    "finalScore": "Alama za mwisho",
+    "reached": "Kiwango ulichofika",
+    "restart": "R = anza upya",
+    "menu": "M = menyu kuu",
+    "leaderboard": "UBAO WA ALAMA",
+    "noScores": "Hakuna alama bado",
+    "clickUpgrade": "Bofya BORESHA au tumia U / I / O"
+  },
+  "mr": {
+    "title": "डॅन आपले स्पेसशिप उडवतो",
+    "start": "सुरू करण्यासाठी SPACE दाबा",
+    "direction": "डॅन उजवीकडून डावीकडे उडतो",
+    "point": "जहाजाचे टोक उडण्याच्या दिशेला आहे",
+    "controls": "WASD = हलवा     SPACE = फायर",
+    "level": "लेव्हल",
+    "lives": "जीवन",
+    "coins": "नाणी",
+    "score": "स्कोअर",
+    "kills": "किल्स",
+    "boss": "बॉस येतोय",
+    "harder": "अवघडपणा वाढला",
+    "completed": "पूर्ण",
+    "prepare": "लेव्हलसाठी तयार व्हा",
+    "availableCoins": "उपलब्ध नाणी",
+    "reward": "लेव्हल बक्षीस",
+    "upgrades": "अपग्रेड",
+    "gun": "गन्स",
+    "engine": "इंजिन",
+    "shield": "शील्ड",
+    "cost": "किंमत",
+    "upgrade": "अपग्रेड",
+    "continue": "पुढे जा",
+    "gameover": "गेम ओव्हर",
+    "finalScore": "अंतिम स्कोअर",
+    "reached": "पोहोचलेली लेव्हल",
+    "restart": "R = पुन्हा सुरू",
+    "menu": "M = मुख्य मेनू",
+    "leaderboard": "लीडरबोर्ड",
+    "noScores": "अजून स्कोअर नाही",
+    "clickUpgrade": "अपग्रेड क्लिक करा किंवा U / I / O वापरा"
+  },
+  "te": {
+    "title": "డాన్ తన నౌకను నడుపుతున్నాడు",
+    "start": "ప్రారంభించడానికి SPACE నొక్కండి",
+    "direction": "డాన్ కుడి నుండి ఎడమకు ఎగురుతాడు",
+    "point": "నౌక ముందుభాగం ఎగిరే దిశలో ఉంటుంది",
+    "controls": "WASD = కదలండి     SPACE = షూట్",
+    "level": "లెవల్",
+    "lives": "ప్రాణాలు",
+    "coins": "నాణేలు",
+    "score": "స్కోర్",
+    "kills": "కిల్స్",
+    "boss": "బాస్ వస్తున్నాడు",
+    "harder": "కష్టం పెరిగింది",
+    "completed": "పూర్తి",
+    "prepare": "లెవల్‌కు సిద్ధం అవ్వండి",
+    "availableCoins": "ఉన్న నాణేలు",
+    "reward": "లెవల్ బహుమతి",
+    "upgrades": "అప్‌గ్రేడ్‌లు",
+    "gun": "గన్స్",
+    "engine": "ఇంజిన్",
+    "shield": "షీల్డ్",
+    "cost": "ఖర్చు",
+    "upgrade": "అప్‌గ్రేడ్",
+    "continue": "కొనసాగించు",
+    "gameover": "గేమ్ ఓవర్",
+    "finalScore": "చివరి స్కోర్",
+    "reached": "చేరిన లెవల్",
+    "restart": "R = మళ్లీ ప్రారంభించు",
+    "menu": "M = ప్రధాన మెను",
+    "leaderboard": "లీడర్‌బోర్డ్",
+    "noScores": "ఇంకా స్కోర్లు లేవు",
+    "clickUpgrade": "అప్‌గ్రేడ్ క్లిక్ చేయండి లేదా U / I / O వాడండి"
+  },
+  "tr": {
+    "title": "DAN GEMİSİNİ UÇURUYOR",
+    "start": "Başlamak için SPACE bas",
+    "direction": "DAN SAĞDAN SOLA uçar",
+    "point": "Geminin burnu uçuş yönüne bakar",
+    "controls": "WASD = hareket     SPACE = ateş",
+    "level": "Seviye",
+    "lives": "Can",
+    "coins": "Para",
+    "score": "Skor",
+    "kills": "Vuruş",
+    "boss": "BOSS GELİYOR",
+    "harder": "Zorluk arttı",
+    "completed": "TAMAMLANDI",
+    "prepare": "SEVİYE için hazırlan",
+    "availableCoins": "Mevcut para",
+    "reward": "Seviye ödülü",
+    "upgrades": "YÜKSELTMELER",
+    "gun": "Silahlar",
+    "engine": "Motor",
+    "shield": "Kalkan",
+    "cost": "Maliyet",
+    "upgrade": "YÜKSELT",
+    "continue": "DEVAM",
+    "gameover": "OYUN BİTTİ",
+    "finalScore": "Final skor",
+    "reached": "Ulaşılan seviye",
+    "restart": "R = yeniden",
+    "menu": "M = ana menü",
+    "leaderboard": "LİDERLİK TABLOSU",
+    "noScores": "Henüz skor yok",
+    "clickUpgrade": "YÜKSELT'e tıkla veya U / I / O kullan"
+  },
+  "ta": {
+    "title": "டான் தனது விண்கலத்தை ஓட்டுகிறார்",
+    "start": "தொடங்க SPACE அழுத்தவும்",
+    "direction": "டான் வலமிருந்து இடமாக பறக்கிறார்",
+    "point": "கப்பலின் முனை பறக்கும் திசையை நோக்கி இருக்கும்",
+    "controls": "WASD = நகர்வு     SPACE = சுடு",
+    "level": "நிலை",
+    "lives": "உயிர்கள்",
+    "coins": "நாணயங்கள்",
+    "score": "மதிப்பெண்",
+    "kills": "கில்ஸ்",
+    "boss": "பாஸ் வருகிறது",
+    "harder": "கடினம் அதிகரித்தது",
+    "completed": "முடிந்தது",
+    "prepare": "நிலைக்குத் தயாராகுங்கள்",
+    "availableCoins": "உள்ள நாணயங்கள்",
+    "reward": "நிலை பரிசு",
+    "upgrades": "மேம்பாடுகள்",
+    "gun": "துப்பாக்கிகள்",
+    "engine": "எஞ்சின்",
+    "shield": "கவசம்",
+    "cost": "செலவு",
+    "upgrade": "மேம்படுத்து",
+    "continue": "தொடரவும்",
+    "gameover": "விளையாட்டு முடிந்தது",
+    "finalScore": "இறுதி மதிப்பெண்",
+    "reached": "அடைந்த நிலை",
+    "restart": "R = மீண்டும் தொடங்கு",
+    "menu": "M = முதன்மை மெனு",
+    "leaderboard": "லீடர்போர்டு",
+    "noScores": "இன்னும் மதிப்பெண்கள் இல்லை",
+    "clickUpgrade": "மேம்படுத்து கிளிக் செய்யவும் அல்லது U / I / O பயன்படுத்தவும்"
+  },
+  "vi": {
+    "title": "DAN LÁI TÀU VŨ TRỤ",
+    "start": "Nhấn SPACE để bắt đầu",
+    "direction": "DAN bay từ PHẢI sang TRÁI",
+    "point": "Mũi tàu hướng theo chiều bay",
+    "controls": "WASD = di chuyển     SPACE = bắn",
+    "level": "Cấp",
+    "lives": "Mạng",
+    "coins": "Xu",
+    "score": "Điểm",
+    "kills": "Hạ gục",
+    "boss": "BOSS ĐANG ĐẾN",
+    "harder": "Độ khó tăng",
+    "completed": "HOÀN THÀNH",
+    "prepare": "Chuẩn bị cho CẤP",
+    "availableCoins": "Xu hiện có",
+    "reward": "Thưởng cấp",
+    "upgrades": "NÂNG CẤP",
+    "gun": "Súng",
+    "engine": "Động cơ",
+    "shield": "Khiên",
+    "cost": "Giá",
+    "upgrade": "NÂNG CẤP",
+    "continue": "TIẾP TỤC",
+    "gameover": "GAME OVER",
+    "finalScore": "Điểm cuối",
+    "reached": "Cấp đạt được",
+    "restart": "R = chơi lại",
+    "menu": "M = menu chính",
+    "leaderboard": "BẢNG XẾP HẠNG",
+    "noScores": "Chưa có điểm",
+    "clickUpgrade": "Bấm NÂNG CẤP hoặc dùng U / I / O"
+  },
+  "ko": {
+    "title": "댄의 우주선 비행",
+    "start": "SPACE를 눌러 시작",
+    "direction": "댄은 오른쪽에서 왼쪽으로 비행합니다",
+    "point": "우주선의 앞부분은 비행 방향을 향합니다",
+    "controls": "WASD = 이동     SPACE = 발사",
+    "level": "레벨",
+    "lives": "목숨",
+    "coins": "코인",
+    "score": "점수",
+    "kills": "격추",
+    "boss": "보스 등장",
+    "harder": "난이도 상승",
+    "completed": "완료",
+    "prepare": "레벨 준비",
+    "availableCoins": "사용 가능한 코인",
+    "reward": "레벨 보상",
+    "upgrades": "업그레이드",
+    "gun": "무기",
+    "engine": "엔진",
+    "shield": "실드",
+    "cost": "비용",
+    "upgrade": "업그레이드",
+    "continue": "계속",
+    "gameover": "게임 오버",
+    "finalScore": "최종 점수",
+    "reached": "도달 레벨",
+    "restart": "R = 다시 시작",
+    "menu": "M = 메인 메뉴",
+    "leaderboard": "리더보드",
+    "noScores": "아직 점수 없음",
+    "clickUpgrade": "업그레이드 클릭 또는 U / I / O 사용"
+  }
+};
+
+let lang = localStorage.getItem("dan_lang") || "es";
+
+for (const [code, name] of LANGS) {
+  const option = document.createElement("option");
+  option.value = code;
+  option.textContent = name;
+  langSelect.appendChild(option);
+}
+langSelect.value = lang;
+function setLanguageFromSelect() {
+  lang = langSelect.value;
+  localStorage.setItem("dan_lang", lang);
+  updateAccountUI();
+  clearHits();
+}
+langSelect.addEventListener("change", setLanguageFromSelect);
+langSelect.addEventListener("input", setLanguageFromSelect);
+
+function tr(key) {
+  return T[lang][key] || T.en[key] || key;
+}
+
+function tx(key) {
+  const es = {
+    settings:"AJUSTES", mathMode:"Modo Matemáticas", on:"ON", off:"OFF",
+    back:"VOLVER", mathTitle:"RESUELVE PARA PASAR", mathHelp:"Contesta bien para ir al siguiente nivel",
+    wrong:"Intenta otra vez", check:"REVISAR"
+  };
+  const en = {
+    settings:"SETTINGS", mathMode:"Math Mode", on:"ON", off:"OFF",
+    back:"BACK", mathTitle:"SOLVE TO ADVANCE", mathHelp:"Answer correctly to go to the next level",
+    wrong:"Try again", check:"CHECK"
+  };
+  return (lang === "es" ? es[key] : en[key]) || en[key] || es[key] || key;
+}
+
+const EXTRA_TEXT = {
+  es: {createAccount:"CREAR CUENTA", accountTitle:"CREA TU CUENTA", accountHelp:"Ejemplo: Daniel.2332432", continueSaved:"CONTINUAR", newGame:"NUEVO JUEGO", eraseSave:"BORRAR SAVE", savedProgress:"PROGRESO GUARDADO", account:"Cuenta", changeName:"Cambiar nombre"},
+  en: {createAccount:"CREATE ACCOUNT", accountTitle:"CREATE YOUR ACCOUNT", accountHelp:"Example: Daniel.2332432", continueSaved:"CONTINUE", newGame:"NEW GAME", eraseSave:"DELETE SAVE", savedProgress:"SAVED PROGRESS", account:"Account", changeName:"Change name"},
+  zh: {createAccount:"创建账户", accountTitle:"创建你的账户", accountHelp:"示例: Daniel.2332432", continueSaved:"继续", newGame:"新游戏", eraseSave:"删除存档", savedProgress:"已保存进度", account:"账户", changeName:"改名"},
+  hi: {createAccount:"खाता बनाएं", accountTitle:"अपना खाता बनाएं", accountHelp:"उदाहरण: Daniel.2332432", continueSaved:"जारी रखें", newGame:"नया गेम", eraseSave:"सेव हटाएँ", savedProgress:"सेव प्रगति", account:"खाता", changeName:"नाम बदलें"},
+  ar: {createAccount:"إنشاء حساب", accountTitle:"أنشئ حسابك", accountHelp:"مثال: Daniel.2332432", continueSaved:"متابعة", newGame:"لعبة جديدة", eraseSave:"حذف الحفظ", savedProgress:"التقدم المحفوظ", account:"الحساب", changeName:"تغيير الاسم"},
+  fr: {createAccount:"CRÉER UN COMPTE", accountTitle:"CRÉE TON COMPTE", accountHelp:"Exemple : Daniel.2332432", continueSaved:"CONTINUER", newGame:"NOUVELLE PARTIE", eraseSave:"SUPPRIMER", savedProgress:"PROGRESSION SAUVÉE", account:"Compte", changeName:"Changer nom"},
+  bn: {createAccount:"অ্যাকাউন্ট তৈরি", accountTitle:"তোমার অ্যাকাউন্ট তৈরি করো", accountHelp:"উদাহরণ: Daniel.2332432", continueSaved:"চালিয়ে যাও", newGame:"নতুন গেম", eraseSave:"সেভ মুছুন", savedProgress:"সেভ করা অগ্রগতি", account:"অ্যাকাউন্ট", changeName:"নাম বদলান"},
+  pt: {createAccount:"CRIAR CONTA", accountTitle:"CRIE SUA CONTA", accountHelp:"Exemplo: Daniel.2332432", continueSaved:"CONTINUAR", newGame:"NOVO JOGO", eraseSave:"APAGAR SAVE", savedProgress:"PROGRESSO SALVO", account:"Conta", changeName:"Mudar nome"},
+  ru: {createAccount:"СОЗДАТЬ АККАУНТ", accountTitle:"СОЗДАЙ АККАУНТ", accountHelp:"Пример: Daniel.2332432", continueSaved:"ПРОДОЛЖИТЬ", newGame:"НОВАЯ ИГРА", eraseSave:"УДАЛИТЬ SAVE", savedProgress:"СОХРАНЁННЫЙ ПРОГРЕСС", account:"Аккаунт", changeName:"Сменить имя"},
+  ur: {createAccount:"اکاؤنٹ بنائیں", accountTitle:"اپنا اکاؤنٹ بنائیں", accountHelp:"مثال: Daniel.2332432", continueSaved:"جاری رکھیں", newGame:"نیا گیم", eraseSave:"سیو حذف کریں", savedProgress:"محفوظ پیشرفت", account:"اکاؤنٹ", changeName:"نام بدلیں"},
+  id: {createAccount:"BUAT AKUN", accountTitle:"BUAT AKUNMU", accountHelp:"Contoh: Daniel.2332432", continueSaved:"LANJUTKAN", newGame:"GAME BARU", eraseSave:"HAPUS SAVE", savedProgress:"PROGRES TERSIMPAN", account:"Akun", changeName:"Ganti nama"},
+  de: {createAccount:"KONTO ERSTELLEN", accountTitle:"ERSTELLE DEIN KONTO", accountHelp:"Beispiel: Daniel.2332432", continueSaved:"WEITER", newGame:"NEUES SPIEL", eraseSave:"SAVE LÖSCHEN", savedProgress:"GESPEICHERTER FORTSCHRITT", account:"Konto", changeName:"Name ändern"},
+  ja: {createAccount:"アカウント作成", accountTitle:"アカウントを作成", accountHelp:"例: Daniel.2332432", continueSaved:"続ける", newGame:"新しいゲーム", eraseSave:"セーブ削除", savedProgress:"保存済み進行", account:"アカウント", changeName:"名前変更"},
+  sw: {createAccount:"TENGENEZA AKAUNTI", accountTitle:"TENGENEZA AKAUNTI YAKO", accountHelp:"Mfano: Daniel.2332432", continueSaved:"ENDELEA", newGame:"MCHEZO MPYA", eraseSave:"FUTA SAVE", savedProgress:"MAENDELEO YAMEHIFADHIWA", account:"Akaunti", changeName:"Badili jina"},
+  mr: {createAccount:"खाते तयार करा", accountTitle:"तुझे खाते तयार कर", accountHelp:"उदाहरण: Daniel.2332432", continueSaved:"पुढे सुरू", newGame:"नवीन गेम", eraseSave:"सेव्ह हटवा", savedProgress:"सेव्ह प्रगती", account:"खाते", changeName:"नाव बदला"},
+  te: {createAccount:"ఖాతా సృష్టించు", accountTitle:"మీ ఖాతా సృష్టించండి", accountHelp:"ఉదాహరణ: Daniel.2332432", continueSaved:"కొనసాగించు", newGame:"కొత్త గేమ్", eraseSave:"సేవ్ తొలగించు", savedProgress:"సేవ్ చేసిన పురోగతి", account:"ఖాతా", changeName:"పేరు మార్చు"},
+  tr: {createAccount:"HESAP OLUŞTUR", accountTitle:"HESABINI OLUŞTUR", accountHelp:"Örnek: Daniel.2332432", continueSaved:"DEVAM", newGame:"YENİ OYUN", eraseSave:"SAVE SİL", savedProgress:"KAYITLI İLERLEME", account:"Hesap", changeName:"İsim değiştir"},
+  ta: {createAccount:"கணக்கு உருவாக்கு", accountTitle:"உங்கள் கணக்கை உருவாக்குங்கள்", accountHelp:"உதாரணம்: Daniel.2332432", continueSaved:"தொடரவும்", newGame:"புதிய விளையாட்டு", eraseSave:"சேவ் அழி", savedProgress:"சேமித்த முன்னேற்றம்", account:"கணக்கு", changeName:"பெயர் மாற்று"},
+  vi: {createAccount:"TẠO TÀI KHOẢN", accountTitle:"TẠO TÀI KHOẢN CỦA BẠN", accountHelp:"Ví dụ: Daniel.2332432", continueSaved:"TIẾP TỤC", newGame:"GAME MỚI", eraseSave:"XÓA SAVE", savedProgress:"TIẾN TRÌNH ĐÃ LƯU", account:"Tài khoản", changeName:"Đổi tên"},
+  ko: {createAccount:"계정 만들기", accountTitle:"계정 만들기", accountHelp:"예: Daniel.2332432", continueSaved:"계속", newGame:"새 게임", eraseSave:"세이브 삭제", savedProgress:"저장된 진행", account:"계정", changeName:"이름 변경"}
+};
+
+function tx(key) {
+  return (EXTRA_TEXT[lang] && EXTRA_TEXT[lang][key]) || EXTRA_TEXT.en[key] || key;
+}
+
+let playerName = localStorage.getItem("dan_player_name") || "";
+
+function updateAccountUI() {
+  createAccountBtn.textContent = tx("createAccount");
+  accountNameInput.placeholder = "Daniel.2332432";
+  accountHelp.textContent = tx("accountHelp");
+  mathSubmit.textContent = tx("check");
+  mathAnswer.placeholder = tx("check");
+}
+
+function showAccountBox(show) {
+  accountBox.style.display = show ? "block" : "none";
+}
+
+function createAccount() {
+  let name = accountNameInput.value.trim();
+  if (name.length < 3) {
+    name = "Daniel." + Math.floor(1000000 + Math.random() * 9000000);
+  }
+  playerName = name;
+  localStorage.setItem("dan_player_name", playerName);
+  showAccountBox(false);
+  state = "start";
+}
+
+createAccountBtn.addEventListener("click", createAccount);
+accountNameInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") createAccount();
+});
+
+
+const MENU_LANG = {
+  es: {
+    skins:"SKINS", skinsSub:"Tienda de naves", missions:"MISIONES", missionsSub:"Recompensas",
+    achievements:"LOGROS", achievementsSub:"Trofeos", settings:"AJUSTES", settingsSub:"Opciones",
+    back:"VOLVER", buy:"COMPRAR", equip:"USAR", equipped:"USANDO",
+    noAchievements:"Todavía no tienes logros", missionHelp:"Completa misiones para ganar monedas",
+    reward:"Recompensa", account:"Cuenta", changeName:"Cambiar nombre",
+    savedProgress:"PROGRESO GUARDADO", continueSaved:"CONTINUAR", newGame:"NUEVO JUEGO", eraseSave:"BORRAR SAVE",
+    mathMode:"Modo Matemáticas"
+  },
+  en: {
+    skins:"SKINS", skinsSub:"Ship store", missions:"MISSIONS", missionsSub:"Rewards",
+    achievements:"ACHIEVEMENTS", achievementsSub:"Trophies", settings:"SETTINGS", settingsSub:"Options",
+    back:"BACK", buy:"BUY", equip:"EQUIP", equipped:"EQUIPPED",
+    noAchievements:"No achievements yet", missionHelp:"Complete missions to earn coins",
+    reward:"Reward", account:"Account", changeName:"Change name",
+    savedProgress:"SAVED PROGRESS", continueSaved:"CONTINUE", newGame:"NEW GAME", eraseSave:"DELETE SAVE",
+    mathMode:"Math Mode"
+  },
+  pt: {
+    skins:"SKINS", skinsSub:"Loja de naves", missions:"MISSÕES", missionsSub:"Recompensas",
+    achievements:"CONQUISTAS", achievementsSub:"Troféus", settings:"AJUSTES", settingsSub:"Opções",
+    back:"VOLTAR", buy:"COMPRAR", equip:"USAR", equipped:"USANDO",
+    noAchievements:"Ainda sem conquistas", missionHelp:"Complete missões para ganhar moedas",
+    reward:"Recompensa", account:"Conta", changeName:"Mudar nome",
+    savedProgress:"PROGRESSO SALVO", continueSaved:"CONTINUAR", newGame:"NOVO JOGO", eraseSave:"APAGAR SAVE",
+    mathMode:"Modo Matemática"
+  },
+  fr: {
+    skins:"SKINS", skinsSub:"Boutique", missions:"MISSIONS", missionsSub:"Récompenses",
+    achievements:"SUCCÈS", achievementsSub:"Trophées", settings:"PARAMÈTRES", settingsSub:"Options",
+    back:"RETOUR", buy:"ACHETER", equip:"UTILISER", equipped:"ÉQUIPÉ",
+    noAchievements:"Aucun succès", missionHelp:"Complète les missions pour gagner des pièces",
+    reward:"Récompense", account:"Compte", changeName:"Changer nom",
+    savedProgress:"PROGRESSION SAUVÉE", continueSaved:"CONTINUER", newGame:"NOUVELLE PARTIE", eraseSave:"SUPPRIMER",
+    mathMode:"Mode maths"
+  },
+  de: {
+    skins:"SKINS", skinsSub:"Schiff-Shop", missions:"MISSIONEN", missionsSub:"Belohnungen",
+    achievements:"ERFOLGE", achievementsSub:"Trophäen", settings:"EINSTELLUNGEN", settingsSub:"Optionen",
+    back:"ZURÜCK", buy:"KAUFEN", equip:"NUTZEN", equipped:"AKTIV",
+    noAchievements:"Noch keine Erfolge", missionHelp:"Erledige Missionen für Münzen",
+    reward:"Belohnung", account:"Konto", changeName:"Name ändern",
+    savedProgress:"GESPEICHERTER FORTSCHRITT", continueSaved:"WEITER", newGame:"NEUES SPIEL", eraseSave:"SAVE LÖSCHEN",
+    mathMode:"Mathe-Modus"
+  }
+};
+
+function mt(key) {
+  const pack = MENU_LANG[lang] || MENU_LANG.en;
+  return pack[key] || MENU_LANG.en[key] || MENU_LANG.es[key] || key;
+}
+
+function missionLabel(m) {
+  if (lang === "en") {
+    if (m.id === "kills10") return "Destroy 10 ships";
+    if (m.id === "coins50") return "Collect 50 coins";
+    if (m.id === "level5") return "Reach level 5";
+  }
+  if (lang === "pt") {
+    if (m.id === "kills10") return "Destrua 10 naves";
+    if (m.id === "coins50") return "Junte 50 moedas";
+    if (m.id === "level5") return "Chegue ao nível 5";
+  }
+  if (lang === "fr") {
+    if (m.id === "kills10") return "Détruis 10 vaisseaux";
+    if (m.id === "coins50") return "Récupère 50 pièces";
+    if (m.id === "level5") return "Atteins le niveau 5";
+  }
+  if (lang === "de") {
+    if (m.id === "kills10") return "Zerstöre 10 Schiffe";
+    if (m.id === "coins50") return "Sammle 50 Münzen";
+    if (m.id === "level5") return "Erreiche Level 5";
+  }
+  return m.text;
+}
+
+const keys = {};
+const pressed = {};
+let mouse = {x: 0, y: 0, clicked: false};
+let buttons = [];
+
+document.addEventListener("keydown", (e) => {
+  const k = e.key.toLowerCase();
+  if (!keys[k]) pressed[k] = true;
+  keys[k] = true;
+  if ([" ", "w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) e.preventDefault();
+});
+
+document.addEventListener("keyup", (e) => {
+  keys[e.key.toLowerCase()] = false;
+});
+
+canvas.addEventListener("mousemove", (e) => {
+  const rect = canvas.getBoundingClientRect();
+  mouse.x = (e.clientX - rect.left) * (canvas.width / rect.width);
+  mouse.y = (e.clientY - rect.top) * (canvas.height / rect.height);
+});
+
+canvas.addEventListener("click", (e) => {
+  const rect = canvas.getBoundingClientRect();
+  mouse.x = (e.clientX - rect.left) * (canvas.width / rect.width);
+  mouse.y = (e.clientY - rect.top) * (canvas.height / rect.height);
+  mouse.clicked = true;
+});
+
+function hit(k) {
+  if (k === "space") k = " ";
+  const value = !!pressed[k];
+  pressed[k] = false;
+  return value;
+}
+
+function clearHits() {
+  for (const k in pressed) pressed[k] = false;
+  mouse.clicked = false;
+}
+
+function rand(a, b) {
+  return Math.random() * (b - a) + a;
+}
+
+function randint(a, b) {
+  return Math.floor(rand(a, b + 1));
+}
+
+function dist(x1, y1, x2, y2) {
+  return Math.hypot(x1 - x2, y1 - y2);
+}
+
+let state = playerName ? "start" : "account";
+let mathMode = localStorage.getItem("dan_math_mode") === "true";
+let currentMath = null;
+let mathMessage = "";
+
+// Extra pro features
+let selectedSkin = localStorage.getItem("dan_selected_skin") || "blue";
+let ownedSkins = JSON.parse(localStorage.getItem("dan_owned_skins") || '["blue"]');
+let achievements = JSON.parse(localStorage.getItem("dan_achievements") || "[]");
+let missions = JSON.parse(localStorage.getItem("dan_missions") || "null");
+let missionStats = {kills: 0, coins: 0, noHitLevels: 0};
+let levelHitTaken = false;
+let powerInventory = {laser: 0, shield: 0, bomb: 0};
+let powerCosts = {laser: 25, shield: 20, bomb: 35};
+let shieldPowerTimer = 0;
+let megaLaserTimer = 0;
+let storyMessage = "";
+let storyTimer = 0;
+
+let player;
+let bullets = [];
+let enemies = [];
+let asteroids = [];
+let particles = [];
+let starsFar = [];
+let starsNear = [];
+let coinsDrop = [];
+let boss = null;
+
+let score = 0;
+let coins = 0;
+let level = 1;
+let kills = 0;
+let killsNeeded = 6;
+let enemyTimer = 0;
+let asteroidTimer = 0;
+let levelBanner = 0;
+let shake = 0;
+let frame = 0;
+let lastLevelReward = 0;
+let savedGameOver = false;
+let levelTransitioning = false;
+const MAX_LEVEL = 300;
+let loadedProgress = null;
+let comets = [];
+let nebulaDust = [];
+let engineTrails = [];
+let enemyTrails = [];
+let floatingTexts = [];
+let planets = [];
+
+function getLeaderboard() {
+  try {
+    return JSON.parse(localStorage.getItem("dan_leaderboard") || "[]");
+  } catch {
+    return [];
+  }
+}
+
+function saveLeaderboard() {
+  if (savedGameOver) return;
+  savedGameOver = true;
+
+  const board = getLeaderboard();
+  board.push({
+    name: playerName || "DAN",
+    score,
+    level,
+    coins,
+    date: new Date().toLocaleDateString()
+  });
+
+  board.sort((a, b) => b.score - a.score || b.level - a.level || b.coins - a.coins);
+  localStorage.setItem("dan_leaderboard", JSON.stringify(board.slice(0, 10)));
+}
+
+function getProgress() {
+  try {
+    return JSON.parse(localStorage.getItem("dan_saved_progress") || "null");
+  } catch {
+    return null;
+  }
+}
+
+function saveProgress() {
+  if (!player) return;
+
+  const progress = {
+    level: Math.min(level, MAX_LEVEL),
+    coins: coins,
+    score: score,
+    kills: kills,
+    killsNeeded: killsNeeded,
+    gunLevel: player.gunLevel,
+    engineLevel: player.engineLevel,
+    shieldLevel: player.shieldLevel,
+    gunCost: player.gunCost,
+    engineCost: player.engineCost,
+    shieldCost: player.shieldCost,
+    maxLives: player.maxLives,
+    speed: player.speed
+  };
+
+  localStorage.setItem("dan_saved_progress", JSON.stringify(progress));
+  loadedProgress = progress;
+}
+
+function deleteProgress() {
+  localStorage.removeItem("dan_saved_progress");
+  loadedProgress = null;
+}
+
+function hasProgress() {
+  return getProgress() !== null;
+}
+
+function applyProgress(progress) {
+  if (!progress || !player) return;
+
+  level = Math.max(1, Math.min(progress.level || 1, MAX_LEVEL));
+  coins = progress.coins || 0;
+  score = progress.score || 0;
+  kills = progress.kills || 0;
+  killsNeeded = progress.killsNeeded || 6;
+
+  player.gunLevel = progress.gunLevel || 1;
+  player.engineLevel = progress.engineLevel || 1;
+  player.shieldLevel = progress.shieldLevel || 1;
+  player.gunCost = progress.gunCost || 6;
+  player.engineCost = progress.engineCost || 8;
+  player.shieldCost = progress.shieldCost || 10;
+  player.maxLives = progress.maxLives || 3;
+  player.lives = player.maxLives;
+  player.speed = progress.speed || 5.4;
+}
+
+function startSavedGame() {
+  const progress = getProgress();
+  resetGame();
+  if (progress) {
+    applyProgress(progress);
+    state = "upgrade";
+  }
+}
+
+function newGameAndEraseProgress() {
+  deleteProgress();
+  resetGame();
+}
+
+function createStars() {
+  starsFar = [];
+  starsNear = [];
+  comets = [];
+  nebulaDust = [];
+  planets = [];
+
+  for (let i = 0; i < 150; i++) {
+    starsFar.push({
+      x: rand(0, canvas.width),
+      y: rand(0, canvas.height),
+      size: rand(0.8, 1.9),
+      speed: rand(0.25, 0.9),
+      twinkle: rand(0, Math.PI * 2)
+    });
+  }
+
+  for (let i = 0; i < 95; i++) {
+    starsNear.push({
+      x: rand(0, canvas.width),
+      y: rand(0, canvas.height),
+      size: rand(1.2, 3.2),
+      speed: rand(1.0, 3.7),
+      twinkle: rand(0, Math.PI * 2)
+    });
+  }
+
+  for (let i = 0; i < 55; i++) {
+    nebulaDust.push({
+      x: rand(0, canvas.width),
+      y: rand(0, canvas.height),
+      r: rand(30, 95),
+      speed: rand(0.05, 0.18),
+      alpha: rand(0.025, 0.075),
+      hue: rand(170, 285)
+    });
+  }
+
+  planets.push({x: canvas.width * 0.08, y: canvas.height * 0.82, r: Math.min(canvas.width, canvas.height) * 0.09, c1:"rgba(40,145,255,0.35)", c2:"rgba(3,6,18,0.1)", speed:0.05});
+  planets.push({x: canvas.width * 0.88, y: canvas.height * 0.20, r: Math.min(canvas.width, canvas.height) * 0.055, c1:"rgba(255,198,80,0.25)", c2:"rgba(3,6,18,0.1)", speed:0.035});
+}
+
+createStars();
+
+
+function showMathInput(show) {
+  if (typeof mathInputBox !== "undefined") {
+    mathInputBox.style.display = show ? "block" : "none";
+    if (show) setTimeout(() => mathAnswer.focus(), 50);
+  }
+}
+
+function makeMathProblem() {
+  let a, b, op, answer;
+  if (level < 5) {
+    a = randint(1, 12); b = randint(1, 12); op = "+"; answer = a + b;
+  } else if (level < 15) {
+    a = randint(5, 30); b = randint(1, 20); op = Math.random() < 0.5 ? "+" : "-";
+    if (op === "-" && b > a) { const t = a; a = b; b = t; }
+    answer = op === "+" ? a + b : a - b;
+  } else if (level < 40) {
+    a = randint(2, 12); b = randint(2, 12); op = "×"; answer = a * b;
+  } else {
+    op = Math.random() < 0.55 ? "×" : "+";
+    if (op === "×") { a = randint(6, 15); b = randint(6, 15); answer = a * b; }
+    else { a = randint(25, 120); b = randint(25, 120); answer = a + b; }
+  }
+  currentMath = { text: a + " " + op + " " + b + " = ?", answer };
+  mathMessage = "";
+  mathAnswer.value = "";
+}
+
+function checkMathAnswer() {
+  if (!currentMath) return;
+  if (Number(mathAnswer.value.trim()) === currentMath.answer) {
+    showMathInput(false);
+    currentMath = null;
+    mathMessage = "";
+    finishLevelUp();
+  } else {
+    mathMessage = tx("wrong");
+    mathAnswer.value = "";
+    mathAnswer.focus();
+  }
+}
+
+mathSubmit.addEventListener("click", checkMathAnswer);
+mathAnswer.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") checkMathAnswer();
+});
+
+
+const SKINS = [
+  {id:"blue", name:"Blue Nova", cost:0, primary:"rgb(75,135,255)", glow:"rgb(80,160,255)"},
+  {id:"red", name:"Red Comet", cost:75, primary:"rgb(255,80,80)", glow:"rgb(255,60,70)"},
+  {id:"gold", name:"Gold Falcon", cost:150, primary:"rgb(255,210,95)", glow:"rgb(255,210,95)"},
+  {id:"diamond", name:"Diamond Phantom", cost:300, primary:"rgb(185,245,255)", glow:"rgb(185,245,255)"},
+  {id:"shadow", name:"Shadow Viper", cost:500, primary:"rgb(160,105,255)", glow:"rgb(180,90,255)"}
+];
+
+function getSkin() {
+  return SKINS.find(s => s.id === selectedSkin) || SKINS[0];
+}
+
+function saveCosmetics() {
+  localStorage.setItem("dan_selected_skin", selectedSkin);
+  localStorage.setItem("dan_owned_skins", JSON.stringify(ownedSkins));
+}
+
+function buyOrEquipSkin(id) {
+  const skin = SKINS.find(s => s.id === id);
+  if (!skin) return;
+  if (ownedSkins.includes(id)) {
+    selectedSkin = id;
+    saveCosmetics();
+  } else if (coins >= skin.cost) {
+    coins -= skin.cost;
+    ownedSkins.push(id);
+    selectedSkin = id;
+    saveCosmetics();
+    if (typeof saveProgress === "function") saveProgress();
+    burst(player ? player.x : canvas.width/2, player ? player.y : canvas.height/2, C.gold, 35);
+  }
+}
+
+function saveAchievements() {
+  localStorage.setItem("dan_achievements", JSON.stringify(achievements));
+}
+
+function unlockAchievement(id, label) {
+  if (achievements.includes(id)) return;
+  achievements.push(id);
+  saveAchievements();
+  if (typeof floatingTexts !== "undefined") {
+    floatingTexts.push({x: canvas.width / 2, y: canvas.height * 0.22, text: "🏆 " + label, color: C.gold, life: 150, max: 150});
+  }
+}
+
+function ensureMissions() {
+  if (missions) return;
+  missions = [
+    {id:"kills10", text:"Destruye 10 naves", type:"kills", goal:10, reward:30, done:false},
+    {id:"coins50", text:"Junta 50 monedas", type:"coins", goal:50, reward:40, done:false},
+    {id:"nohit2", text:"Pasa 2 niveles sin daño", type:"noHitLevels", goal:2, reward:60, done:false}
+  ];
+  localStorage.setItem("dan_missions", JSON.stringify(missions));
+}
+
+function saveMissions() {
+  localStorage.setItem("dan_missions", JSON.stringify(missions));
+}
+
+function checkMissions() {
+  ensureMissions();
+  for (const m of missions) {
+    if (!m.done && missionStats[m.type] >= m.goal) {
+      m.done = true;
+      coins += m.reward;
+      floatingTexts.push({x: canvas.width / 2, y: canvas.height * 0.30, text:"MISSION +$" + m.reward, color:C.gold, life:120, max:120});
+      unlockAchievement("mission_" + m.id, "Misión completada");
+    }
+  }
+  saveMissions();
+  if (typeof saveProgress === "function") saveProgress();
+}
+
+function buyPower(type) {
+  if (!player) return;
+  const cost = powerCosts[type];
+  if (coins >= cost) {
+    coins -= cost;
+    powerInventory[type] += 1;
+    burst(player.x, player.y, type === "laser" ? C.cyan : (type === "shield" ? C.green : C.gold), 28);
+    if (typeof saveProgress === "function") saveProgress();
+  }
+}
+
+function clearLevelPowers() {
+  // Los poderes comprados solo sirven para el siguiente nivel.
+  // Cuando terminas un nivel, desaparecen aunque no los hayas usado.
+  powerInventory = {laser: 0, shield: 0, bomb: 0};
+}
+
+function useMegaLaser() {
+  if (powerInventory.laser <= 0) return;
+  powerInventory.laser -= 1;
+  megaLaserTimer = 25;
+  for (const e of enemies) e.hp -= 999;
+  if (boss) boss.hp -= 25 + level * 2;
+  burst(player.x - 120, player.y, C.cyan, 80);
+}
+
+function useTempShield() {
+  if (powerInventory.shield <= 0) return;
+  powerInventory.shield -= 1;
+  shieldPowerTimer = 360;
+  player.inv = Math.max(player.inv, 360);
+  burst(player.x, player.y, C.green, 60);
+}
+
+function useBomb() {
+  if (powerInventory.bomb <= 0) return;
+  powerInventory.bomb -= 1;
+  for (const e of enemies) {
+    coins += e.coins || 1;
+    score += 1;
+    missionStats.kills += 1;
+    burst(e.x, e.y, C.gold, 25);
+  }
+  enemies = [];
+  for (const a of asteroids) burst(a.x, a.y, C.orange, 12);
+  asteroids = [];
+  if (boss) boss.hp -= 15 + level;
+  checkMissions();
+}
+
+function updateStory() {
+  if (level % 25 === 0) {
+    storyMessage = "DAN desbloqueó un nuevo sector de la galaxia";
+    storyTimer = 240;
+    unlockAchievement("story_" + level, "Sector " + level);
+  }
+}
+
+function resetGame() {
+  levelTransitioning = false;
+  player = {
+    x: canvas.width - 150,
+    y: canvas.height / 2,
+    r: 34,
+    speed: 5.4,
+    lives: 3,
+    maxLives: 3,
+    inv: 90,
+    cooldown: 0,
+    gunLevel: 1,
+    engineLevel: 1,
+    shieldLevel: 1,
+    gunCost: 6,
+    engineCost: 8,
+    shieldCost: 10
+  };
+
+  bullets = [];
+  enemies = [];
+  asteroids = [];
+  particles = [];
+  coinsDrop = [];
+  engineTrails = [];
+  enemyTrails = [];
+  floatingTexts = [];
+  boss = null;
+
+  score = 0;
+  coins = 0;
+  level = 1;
+  kills = 0;
+  killsNeeded = 6;
+  enemyTimer = 0;
+  asteroidTimer = 0;
+  levelBanner = 120;
+  shake = 0;
+  lastLevelReward = 0;
+  savedGameOver = false;
+  missionStats = {kills: 0, coins: 0, noHitLevels: 0};
+  levelHitTaken = false;
+  powerInventory = {laser: 0, shield: 0, bomb: 0};
+  shieldPowerTimer = 0;
+  megaLaserTimer = 0;
+  ensureMissions();
+  state = "playing";
+}
+
+function enterUpgradeMenu() {
+  if (levelTransitioning) return;
+  levelTransitioning = true;
+
+  bullets = [];
+  enemies = [];
+  asteroids = [];
+  coinsDrop = [];
+  if (typeof engineTrails !== "undefined") engineTrails = [];
+  if (typeof enemyTrails !== "undefined") enemyTrails = [];
+  boss = null;
+
+  clearLevelPowers();
+
+  if (mathMode) {
+    makeMathProblem();
+    showMathInput(true);
+    state = "math";
+    return;
+  }
+
+  finishLevelUp();
+}
+
+function finishLevelUp() {
+  // Reward each time you advance.
+  lastLevelReward = 5 + level * 2;
+  coins += lastLevelReward;
+  if (typeof floatingTexts !== "undefined") {
+    floatingTexts.push({x: canvas.width / 2, y: canvas.height * 0.36, text: "+$" + lastLevelReward, color: C.gold, life: 90, max: 90});
+  }
+
+  if (typeof MAX_LEVEL !== "undefined") {
+    if (level < MAX_LEVEL) {
+      level += 1;
+      kills = 0;
+      killsNeeded += 3;
+    } else {
+      kills = 0;
+      killsNeeded = 999999;
+    }
+  } else {
+    level += 1;
+    kills = 0;
+    killsNeeded += 3;
+  }
+
+  if (!levelHitTaken) {
+    missionStats.noHitLevels += 1;
+  }
+  levelHitTaken = false;
+
+  if (player.lives < player.maxLives) {
+    player.lives += 1;
+  }
+
+  updateStory();
+  checkMissions();
+
+  if (typeof saveProgress === "function") saveProgress();
+  state = "upgrade";
+}
+
+function continueLevel() {
+  levelTransitioning = false;
+  if (level >= MAX_LEVEL && killsNeeded === 999999) {
+    saveProgress();
+    state = "start";
+    return;
+  }
+
+  levelTransitioning = false;
+  saveProgress();
+  player.x = canvas.width - 150;
+  player.y = canvas.height / 2;
+  player.inv = 95;
+  enemyTimer = 0;
+  asteroidTimer = 0;
+  levelBanner = 120;
+
+  if (level % 5 === 0) {
+    spawnBoss();
+  }
+
+  state = "playing";
+}
+
+function updateStars(mult) {
+  for (const s of starsFar) {
+    s.x += s.speed * mult;
+    s.twinkle += 0.035;
+    if (s.x > canvas.width + 5) {
+      s.x = -5;
+      s.y = rand(0, canvas.height);
+    }
+  }
+
+  for (const s of starsNear) {
+    s.x += s.speed * mult;
+    s.twinkle += 0.055;
+    if (s.x > canvas.width + 5) {
+      s.x = -5;
+      s.y = rand(0, canvas.height);
+    }
+  }
+
+  for (const d of nebulaDust) {
+    d.x += d.speed * mult;
+    if (d.x - d.r > canvas.width) {
+      d.x = -d.r;
+      d.y = rand(0, canvas.height);
+    }
+  }
+
+  for (const p of planets) {
+    p.x += p.speed * mult;
+    if (p.x - p.r > canvas.width) p.x = -p.r;
+  }
+
+  if (Math.random() < 0.012 * mult) {
+    comets.push({
+      x: rand(-100, canvas.width * 0.45),
+      y: rand(20, canvas.height * 0.55),
+      vx: rand(8, 13),
+      vy: rand(2, 5),
+      life: rand(45, 75),
+      max: 75
+    });
+  }
+
+  for (let i = comets.length - 1; i >= 0; i--) {
+    const c = comets[i];
+    c.x += c.vx;
+    c.y += c.vy;
+    c.life--;
+    if (c.life <= 0 || c.x > canvas.width + 200 || c.y > canvas.height + 200) comets.splice(i, 1);
+  }
+}
+
+function spawnEnemy() {
+  let type = "scout";
+  const roll = Math.random();
+
+  // Naves especiales:
+  // gold = rara, da mucho dinero
+  // diamond = super rara, da muchisimo dinero
+  if (level >= 8 && roll > 0.965) {
+    type = "diamond";
+  } else if (level >= 4 && roll > 0.925) {
+    type = "gold";
+  } else if (level >= 6 && roll > 0.82) {
+    type = "elite";
+  } else if (level >= 3 && roll > 0.62) {
+    type = "tank";
+  } else if (roll > 0.38) {
+    type = "fast";
+  }
+
+  const enemy = {
+    x: -90,
+    y: rand(80, canvas.height - 80),
+    r: 28,
+    vx: 2.2 + level * 0.10,
+    hp: 1 + Math.floor(level / 4),
+    maxHp: 1 + Math.floor(level / 4),
+    type,
+    color: C.purple,
+    coins: 1,
+    wave: rand(0, Math.PI * 2),
+    shootTimer: randint(80, 150)
+  };
+
+  if (type === "fast") {
+    enemy.r = 23;
+    enemy.vx = 3.8 + level * 0.15;
+    enemy.hp = 1 + Math.floor(level / 6);
+    enemy.maxHp = enemy.hp;
+    enemy.color = C.pink;
+  }
+
+  if (type === "tank") {
+    enemy.r = 40;
+    enemy.vx = 1.5 + level * 0.08;
+    enemy.hp = 4 + Math.floor(level / 3);
+    enemy.maxHp = enemy.hp;
+    enemy.color = C.red;
+    enemy.coins = 2;
+  }
+
+  if (type === "elite") {
+    enemy.r = 35;
+    enemy.vx = 2.3 + level * 0.10;
+    enemy.hp = 5 + Math.floor(level / 2);
+    enemy.maxHp = enemy.hp;
+    enemy.color = C.gold;
+    enemy.coins = 4;
+  }
+
+  if (type === "gold") {
+    enemy.r = 32;
+    enemy.vx = 2.7 + level * 0.12;
+    enemy.hp = 3 + Math.floor(level / 4);
+    enemy.maxHp = enemy.hp;
+    enemy.color = C.gold;
+    enemy.coins = 12 + Math.floor(level / 3);
+    enemy.special = "gold";
+  }
+
+  if (type === "diamond") {
+    enemy.r = 38;
+    enemy.vx = 3.0 + level * 0.12;
+    enemy.hp = 6 + Math.floor(level / 3);
+    enemy.maxHp = enemy.hp;
+    enemy.color = C.diamond;
+    enemy.coins = 30 + Math.floor(level / 2);
+    enemy.special = "diamond";
+  }
+
+  enemies.push(enemy);
+}
+
+function spawnBoss() {
+  boss = {
+    x: 130,
+    y: canvas.height / 2,
+    r: 75,
+    hp: 20 + level * 4,
+    maxHp: 20 + level * 4,
+    shootTimer: 80,
+    wave: 0
+  };
+}
+
+function spawnAsteroid() {
+  asteroids.push({
+    x: -80,
+    y: rand(60, canvas.height - 60),
+    r: rand(24, 52 + level * 1.4),
+    vx: 2.1 + rand(0, 2.8) + level * 0.06,
+    angle: rand(0, Math.PI * 2),
+    spin: rand(-0.045, 0.045)
+  });
+}
+
+function shoot() {
+  if (player.cooldown > 0) return;
+
+  const speed = -(11 + player.gunLevel * 0.9);
+
+  function addBullet(offsetY, vy, dmg, color) {
+    bullets.push({
+      x: player.x - 55,
+      y: player.y + offsetY,
+      vx: speed,
+      vy,
+      r: dmg >= 2 ? 7 : 5,
+      damage: dmg,
+      enemy: false,
+      color
+    });
+  }
+
+  if (player.gunLevel === 1) {
+    addBullet(0, 0, 1, C.cyan);
+  } else if (player.gunLevel === 2) {
+    addBullet(-10, -0.45, 1, C.cyan);
+    addBullet(10, 0.45, 1, C.cyan);
+  } else if (player.gunLevel === 3) {
+    addBullet(0, 0, 1, C.cyan);
+    addBullet(-17, -1.0, 1, C.blue);
+    addBullet(17, 1.0, 1, C.blue);
+  } else {
+    addBullet(0, 0, 2, C.green);
+    addBullet(-18, -1.2, 1, C.cyan);
+    addBullet(18, 1.2, 1, C.cyan);
+
+    if (player.gunLevel >= 5) {
+      addBullet(-32, -0.35, 1, C.yellow);
+      addBullet(32, 0.35, 1, C.yellow);
+    }
+
+    if (player.gunLevel >= 7) {
+      addBullet(-46, -1.6, 1, C.pink);
+      addBullet(46, 1.6, 1, C.pink);
+    }
+  }
+
+  player.cooldown = Math.max(4, 16 - player.gunLevel * 1.7);
+}
+
+function enemyShoot(e) {
+  bullets.push({
+    x: e.x + e.r + 20,
+    y: e.y,
+    vx: 5.0 + level * 0.05,
+    vy: rand(-0.7, 0.7),
+    r: 5,
+    damage: 1,
+    enemy: true,
+    color: C.red
+  });
+}
+
+function bossShoot() {
+  if (!boss) return;
+
+  for (let i = -2; i <= 2; i++) {
+    bullets.push({
+      x: boss.x + boss.r,
+      y: boss.y + i * 18,
+      vx: 5.8,
+      vy: i * 0.3,
+      r: 6,
+      damage: 1,
+      enemy: true,
+      color: C.orange
+    });
+  }
+}
+
+function buyGun() {
+  if (coins >= player.gunCost) {
+    coins -= player.gunCost;
+    player.gunLevel += 1;
+    player.gunCost += 6;
+    burst(player.x, player.y, C.cyan, 30);
+    saveProgress();
+  }
+}
+
+function buyEngine() {
+  if (coins >= player.engineCost) {
+    coins -= player.engineCost;
+    player.engineLevel += 1;
+    player.speed += 0.6;
+    player.engineCost += 7;
+    burst(player.x, player.y, C.blue, 30);
+    saveProgress();
+  }
+}
+
+function buyShield() {
+  if (coins >= player.shieldCost) {
+    coins -= player.shieldCost;
+    player.shieldLevel += 1;
+    player.maxLives += 1;
+    player.lives = player.maxLives;
+    player.shieldCost += 8;
+    burst(player.x, player.y, C.green, 30);
+    saveProgress();
+  }
+}
+
+function damagePlayer() {
+  if (player.inv > 0) return;
+
+  levelHitTaken = true;
+  player.lives -= 1;
+  player.inv = 105;
+  shake = 22;
+  burst(player.x, player.y, C.red, 42);
+
+  if (player.lives <= 0) {
+    player.lives = player.maxLives;
+    saveProgress();
+    saveLeaderboard();
+    state = "gameover";
+  }
+}
+
+function burst(x, y, color, amount) {
+  for (let i = 0; i < amount; i++) {
+    particles.push({
+      x,
+      y,
+      vx: rand(-5, 5),
+      vy: rand(-5, 5),
+      life: rand(18, 45),
+      max: 45,
+      color,
+      size: rand(2, 5)
+    });
+  }
+}
+
+function updateParticles() {
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vx *= 0.97;
+    p.vy *= 0.97;
+    p.life--;
+
+    if (p.life <= 0) {
+      particles.splice(i, 1);
+    }
+  }
+
+  for (let i = engineTrails.length - 1; i >= 0; i--) {
+    const t = engineTrails[i];
+    t.x += t.vx;
+    t.y += t.vy;
+    t.life--;
+    if (t.life <= 0) engineTrails.splice(i, 1);
+  }
+
+  for (let i = enemyTrails.length - 1; i >= 0; i--) {
+    const t = enemyTrails[i];
+    t.x += t.vx;
+    t.y += t.vy;
+    t.life--;
+    if (t.life <= 0) enemyTrails.splice(i, 1);
+  }
+
+  for (let i = floatingTexts.length - 1; i >= 0; i--) {
+    const f = floatingTexts[i];
+    f.y -= 0.7;
+    f.life--;
+    if (f.life <= 0) floatingTexts.splice(i, 1);
+  }
+}
+
+function clickButton(action) {
+  if (!mouse.clicked) return false;
+  for (const b of buttons) {
+    if (b.action === action && b.enabled !== false &&
+        mouse.x >= b.x && mouse.x <= b.x + b.w &&
+        mouse.y >= b.y && mouse.y <= b.y + b.h) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function updatePlaying() {
+  if (keys["w"] || keys["arrowup"]) player.y -= player.speed;
+  if (keys["s"] || keys["arrowdown"]) player.y += player.speed;
+  if (keys["a"] || keys["arrowleft"]) player.x -= player.speed;
+  if (keys["d"] || keys["arrowright"]) player.x += player.speed;
+
+  player.x = Math.max(canvas.width * 0.45, Math.min(canvas.width - 60, player.x));
+  player.y = Math.max(55, Math.min(canvas.height - 55, player.y));
+
+  if (keys[" "]) shoot();
+  if (hit("q")) useMegaLaser();
+  if (hit("e")) useTempShield();
+  if (hit("f")) useBomb();
+  if (shieldPowerTimer > 0) shieldPowerTimer--;
+  if (megaLaserTimer > 0) megaLaserTimer--;
+  if (storyTimer > 0) storyTimer--;
+
+  // Engine trail behind DAN's ship
+  engineTrails.push({
+    x: player.x + 58,
+    y: player.y + rand(-10, 10),
+    vx: rand(2.5, 5.5),
+    vy: rand(-0.8, 0.8),
+    life: 28,
+    max: 28,
+    size: rand(5, 11),
+    color: Math.random() < 0.5 ? C.orange : C.cyan
+  });
+
+  if (player.cooldown > 0) player.cooldown--;
+  if (player.inv > 0) player.inv--;
+  if (levelBanner > 0) levelBanner--;
+  if (shake > 0) shake--;
+
+  updateStars(1 + level * 0.02);
+
+  enemyTimer++;
+  asteroidTimer++;
+
+  const enemySpawnTime = Math.max(17, 76 - level * 4);
+  const asteroidSpawnTime = Math.max(25, 90 - level * 3);
+
+  if (!boss && enemyTimer > enemySpawnTime) {
+    spawnEnemy();
+    enemyTimer = 0;
+  }
+
+  if (asteroidTimer > rand(25, asteroidSpawnTime)) {
+    spawnAsteroid();
+    asteroidTimer = 0;
+  }
+
+  for (let i = bullets.length - 1; i >= 0; i--) {
+    const b = bullets[i];
+
+    b.x += b.vx;
+    b.y += b.vy;
+
+    if (b.x < -80 || b.x > canvas.width + 80 || b.y < -80 || b.y > canvas.height + 80) {
+      bullets.splice(i, 1);
+      continue;
+    }
+
+    if (b.enemy) {
+      if (dist(b.x, b.y, player.x, player.y) < player.r + b.r) {
+        bullets.splice(i, 1);
+        damagePlayer();
+      }
+    }
+  }
+
+  for (let i = enemies.length - 1; i >= 0; i--) {
+    const e = enemies[i];
+
+    e.x += e.vx;
+    e.y += Math.sin(frame / 22 + e.wave) * 0.55;
+    if (frame % 3 === 0) {
+      enemyTrails.push({x: e.x - e.r - 12, y: e.y + rand(-8, 8), vx: -2.0, vy: rand(-0.3,0.3), life: 20, max: 20, size: rand(3, 7), color: e.color});
+    }
+    e.shootTimer--;
+
+    if (e.type === "elite" && e.shootTimer <= 0) {
+      enemyShoot(e);
+      e.shootTimer = randint(90, 150);
+    }
+
+    if (e.x > canvas.width + 100) {
+      enemies.splice(i, 1);
+      continue;
+    }
+
+    if (dist(player.x, player.y, e.x, e.y) < player.r + e.r) {
+      enemies.splice(i, 1);
+      damagePlayer();
+      continue;
+    }
+
+    for (let j = bullets.length - 1; j >= 0; j--) {
+      const b = bullets[j];
+
+      if (b.enemy) continue;
+
+      if (dist(b.x, b.y, e.x, e.y) < e.r + b.r) {
+        e.hp -= b.damage;
+        bullets.splice(j, 1);
+        burst(b.x, b.y, b.color, 5);
+
+        if (e.hp <= 0) {
+          burst(e.x, e.y, e.special === "gold" ? C.gold : (e.special === "diamond" ? C.diamond : C.green), e.special === "diamond" ? 80 : (e.special === "gold" ? 55 : 30));
+          coins += e.coins;
+
+          let scoreGain = 1;
+          if (e.type === "elite") scoreGain = 3;
+          if (e.special === "gold") scoreGain = 5;
+          if (e.special === "diamond") scoreGain = 10;
+
+          score += scoreGain;
+
+          if (e.special === "gold") {
+            floatingTexts.push({x: e.x, y: e.y - 45, text: "GOLD +$" + e.coins, color: C.gold, life: 80, max: 80});
+          } else if (e.special === "diamond") {
+            floatingTexts.push({x: e.x, y: e.y - 45, text: "DIAMOND +$" + e.coins, color: C.diamond, life: 95, max: 95});
+          } else {
+            floatingTexts.push({x: e.x, y: e.y - 30, text: "+" + scoreGain, color: C.green, life: 50, max: 50});
+          }
+
+          kills += 1;
+          saveProgress();
+
+          let dropChance = 0.12;
+          if (e.special === "gold") dropChance = 0.55;
+          if (e.special === "diamond") dropChance = 0.90;
+
+          if (Math.random() < dropChance) {
+            coinsDrop.push({
+              x: e.x,
+              y: e.y,
+              vx: 2.2,
+              r: e.special === "diamond" ? 18 : (e.special === "gold" ? 16 : 13),
+              value: e.special === "diamond" ? 15 : (e.special === "gold" ? 8 : 3)
+            });
+          }
+
+          enemies.splice(i, 1);
+
+          if (kills >= killsNeeded) {
+            enterUpgradeMenu();
+            return;
+          }
+        }
+
+        break;
+      }
+    }
+  }
+
+  if (boss) {
+    boss.wave += 0.02;
+    boss.y += Math.sin(boss.wave) * 1.2;
+    boss.shootTimer--;
+
+    if (boss.shootTimer <= 0) {
+      bossShoot();
+      boss.shootTimer = 65;
+    }
+
+    if (dist(player.x, player.y, boss.x, boss.y) < player.r + boss.r) {
+      damagePlayer();
+    }
+
+    for (let j = bullets.length - 1; j >= 0; j--) {
+      const b = bullets[j];
+      if (b.enemy) continue;
+
+      if (dist(b.x, b.y, boss.x, boss.y) < boss.r + b.r) {
+        boss.hp -= b.damage;
+        bullets.splice(j, 1);
+        burst(b.x, b.y, b.color, 5);
+
+        if (boss.hp <= 0) {
+          burst(boss.x, boss.y, C.gold, 90);
+          coins += 10;
+          score += 10;
+          saveProgress();
+          boss = null;
+          enterUpgradeMenu();
+          return;
+        }
+
+        break;
+      }
+    }
+  }
+
+  for (let i = asteroids.length - 1; i >= 0; i--) {
+    const a = asteroids[i];
+
+    a.x += a.vx;
+    a.angle += a.spin;
+
+    if (a.x > canvas.width + 100) {
+      asteroids.splice(i, 1);
+      continue;
+    }
+
+    if (dist(player.x, player.y, a.x, a.y) < player.r + a.r - 5) {
+      asteroids.splice(i, 1);
+      damagePlayer();
+    }
+  }
+
+  for (let i = coinsDrop.length - 1; i >= 0; i--) {
+    const c = coinsDrop[i];
+
+    c.x += c.vx;
+
+    if (c.x > canvas.width + 60) {
+      coinsDrop.splice(i, 1);
+    } else if (dist(player.x, player.y, c.x, c.y) < player.r + c.r) {
+      coins += c.value || 3;
+      missionStats.coins += c.value || 3;
+      checkMissions();
+      saveProgress();
+      floatingTexts.push({x: c.x, y: c.y - 20, text: "+$" + (c.value || 3), color: C.yellow, life: 45, max: 45});
+      burst(c.x, c.y, C.yellow, 20);
+      coinsDrop.splice(i, 1);
+    }
+  }
+
+  updateParticles();
+}
+
+function update() {
+  frame++;
+  if (state !== "account") showAccountBox(false);
+
+  if (state === "account") {
+    updateStars(0.35);
+    showAccountBox(true);
+    showMathInput(false);
+  } else if (state === "math") {
+    updateStars(0.25);
+    updateParticles();
+    showMathInput(true);
+  } else if (state === "settings") {
+    updateStars(0.35);
+    showMathInput(false);
+    if (clickButton("toggleMath")) {
+      mathMode = !mathMode;
+      localStorage.setItem("dan_math_mode", String(mathMode));
+    }
+    if (clickButton("skins")) state = "skins";
+    if (clickButton("missions")) state = "missions";
+    if (clickButton("achievements")) state = "achievements";
+    if (clickButton("back") || hit("m")) state = "start";
+  } else if (state === "skins") {
+    updateStars(0.35);
+    for (const s of SKINS) {
+      if (clickButton("skin_" + s.id)) buyOrEquipSkin(s.id);
+    }
+    if (clickButton("back") || hit("m")) state = "settings";
+  } else if (state === "missions") {
+    updateStars(0.35);
+    ensureMissions();
+    if (clickButton("back") || hit("m")) state = "settings";
+  } else if (state === "achievements") {
+    updateStars(0.35);
+    if (clickButton("back") || hit("m")) state = "settings";
+  } else if (state === "start") {
+    showAccountBox(false);
+    updateStars(0.4);
+
+    if (hit("space") || clickButton("newgame")) {
+      newGameAndEraseProgress();
+    }
+
+    if (clickButton("continueSaved")) {
+      startSavedGame();
+    }
+
+    if (clickButton("eraseProgress")) {
+      deleteProgress();
+    }
+
+    if (clickButton("skins")) state = "skins";
+    if (clickButton("missions")) state = "missions";
+    if (clickButton("achievements")) state = "achievements";
+    if (clickButton("settings")) state = "settings";
+
+    if (clickButton("settings")) state = "settings";
+
+    if (clickButton("changeName")) {
+      accountNameInput.value = playerName || "";
+      state = "account";
+    }
+    if (clickButton("settings")) state = "settings";
+  } else if (state === "playing") {
+    updatePlaying();
+  } else if (state === "upgrade") {
+    updateStars(0.35);
+    updateParticles();
+
+    if (hit("u") || clickButton("gun")) buyGun();
+    if (hit("i") || clickButton("engine")) buyEngine();
+    if (hit("o") || clickButton("shield")) buyShield();
+
+    if (clickButton("buyLaser")) buyPower("laser");
+    if (clickButton("buyShieldPower")) buyPower("shield");
+    if (clickButton("buyBomb")) buyPower("bomb");
+
+    if (hit("space") || clickButton("continue")) continueLevel();
+    if (hit("m") || clickButton("mainmenu")) {
+      saveProgress();
+      state = "start";
+    }
+  } else if (state === "gameover") {
+    updateStars(0.4);
+    updateParticles();
+
+    if (hit("r")) resetGame();
+    if (hit("m")) state = "start";
+  }
+
+  clearHits();
+}
+
+function drawBackground() {
+  ctx.fillStyle = C.bg;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const spaceGrad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+  spaceGrad.addColorStop(0, "rgb(3,5,20)");
+  spaceGrad.addColorStop(0.35, "rgb(8,15,45)");
+  spaceGrad.addColorStop(0.70, "rgb(3,21,31)");
+  spaceGrad.addColorStop(1, "rgb(2,4,13)");
+  ctx.fillStyle = spaceGrad;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const nebula1 = ctx.createRadialGradient(
+    canvas.width * 0.23,
+    canvas.height * 0.22,
+    20,
+    canvas.width * 0.23,
+    canvas.height * 0.22,
+    canvas.width * 0.85
+  );
+  nebula1.addColorStop(0, "rgba(30,110,255,0.36)");
+  nebula1.addColorStop(0.35, "rgba(120,30,190,0.16)");
+  nebula1.addColorStop(0.78, "rgba(80,160,255,0.05)");
+  nebula1.addColorStop(1, "rgba(2,4,13,0)");
+  ctx.fillStyle = nebula1;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const nebula2 = ctx.createRadialGradient(
+    canvas.width * 0.76,
+    canvas.height * 0.68,
+    30,
+    canvas.width * 0.76,
+    canvas.height * 0.68,
+    canvas.width * 0.65
+  );
+  nebula2.addColorStop(0, "rgba(80,160,255,0.11)");
+  nebula2.addColorStop(0.45, "rgba(255,90,190,0.08)");
+  nebula2.addColorStop(1, "rgba(2,4,13,0)");
+  ctx.fillStyle = nebula2;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  for (const d of nebulaDust) {
+    ctx.globalAlpha = d.alpha;
+    ctx.fillStyle = "hsl(" + d.hue + ", 90%, 65%)";
+    ctx.beginPath();
+    ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  for (const p of planets) {
+    const pg = ctx.createRadialGradient(p.x - p.r * 0.35, p.y - p.r * 0.35, 3, p.x, p.y, p.r);
+    pg.addColorStop(0, p.c1);
+    pg.addColorStop(0.65, p.c2);
+    pg.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = pg;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "rgba(255,255,255,0.12)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(p.x, p.y, p.r * 1.7, p.r * 0.38, -0.25, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  for (const s of starsFar) {
+    const alpha = 0.35 + Math.sin(s.twinkle) * 0.18;
+    ctx.globalAlpha = Math.max(0.15, alpha);
+    ctx.fillStyle = C.white;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  for (const s of starsNear) {
+    const alpha = 0.55 + Math.sin(s.twinkle) * 0.28;
+    ctx.globalAlpha = Math.max(0.25, alpha);
+    ctx.fillStyle = C.white;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (s.size > 2.2) {
+      ctx.strokeStyle = "rgba(255,255,255,0.18)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(s.x - s.size * 2, s.y);
+      ctx.lineTo(s.x + s.size * 2, s.y);
+      ctx.moveTo(s.x, s.y - s.size * 2);
+      ctx.lineTo(s.x, s.y + s.size * 2);
+      ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = 1;
+
+  for (const c of comets) {
+    const a = Math.max(0, c.life / c.max);
+    const grad = ctx.createLinearGradient(c.x - 120, c.y - 45, c.x, c.y);
+    grad.addColorStop(0, "rgba(40,255,235,0)");
+    grad.addColorStop(1, "rgba(255,255,255," + (0.65 * a) + ")");
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(c.x - 130, c.y - 55);
+    ctx.lineTo(c.x, c.y);
+    ctx.stroke();
+
+    ctx.fillStyle = "rgba(255,255,255," + a + ")";
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // subtle scan lines for videogame feel
+  ctx.globalAlpha = 0.06;
+  ctx.fillStyle = "white";
+  for (let y = 0; y < canvas.height; y += 4) ctx.fillRect(0, y, canvas.width, 1);
+  ctx.globalAlpha = 1;
+}
+
+function drawPlayerShip(x, y, scale = 1) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+
+  const enginePulse = 1 + Math.sin(frame * 0.32) * 0.15;
+
+  if (player && (player.shieldLevel >= 2 || player.inv > 0)) {
+    if (player.inv % 12 < 6) {
+      ctx.strokeStyle = (typeof getSkin === "function" ? getSkin().glow : C.cyan);
+      ctx.lineWidth = 3;
+      ctx.globalAlpha = 0.68;
+      ctx.beginPath();
+      ctx.arc(0, 0, 52, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  ctx.shadowColor = C.orange;
+  ctx.shadowBlur = 22;
+  ctx.fillStyle = C.orange;
+  ctx.beginPath();
+  ctx.moveTo(42, -13);
+  ctx.lineTo(76 + rand(0, 16) * enginePulse, 0);
+  ctx.lineTo(42, 13);
+  ctx.closePath();
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  const wingGrad = ctx.createLinearGradient(-20, -50, 30, 50);
+  wingGrad.addColorStop(0, "rgb(70,120,255)");
+  wingGrad.addColorStop(1, "rgb(10,35,75)");
+  ctx.fillStyle = wingGrad;
+  ctx.strokeStyle = C.cyan;
+  ctx.lineWidth = 2;
+
+  ctx.beginPath();
+  ctx.moveTo(-5, -18);
+  ctx.lineTo(38, -58);
+  ctx.lineTo(10, -12);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(-5, 18);
+  ctx.lineTo(38, 58);
+  ctx.lineTo(10, 12);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  const skin = getSkin();
+  const bodyGrad = ctx.createLinearGradient(-72, 0, 56, 0);
+  bodyGrad.addColorStop(0, "rgb(225,235,255)");
+  bodyGrad.addColorStop(0.22, skin.primary);
+  bodyGrad.addColorStop(0.55, "rgb(22,55,95)");
+  bodyGrad.addColorStop(1, "rgb(8,18,36)");
+
+  ctx.fillStyle = bodyGrad;
+  ctx.strokeStyle = C.white;
+  ctx.lineWidth = 2;
+
+  ctx.beginPath();
+  ctx.moveTo(-78, 0);
+  ctx.lineTo(-25, -29);
+  ctx.lineTo(45, -22);
+  ctx.lineTo(62, 0);
+  ctx.lineTo(45, 22);
+  ctx.lineTo(-25, 29);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  const glass = ctx.createRadialGradient(-25, -5, 2, -24, -5, 23);
+  glass.addColorStop(0, "rgb(185,215,255)");
+  glass.addColorStop(1, "rgb(20,90,180)");
+  ctx.fillStyle = glass;
+  ctx.strokeStyle = C.white;
+  ctx.beginPath();
+  ctx.ellipse(-20, -3, 23, 12, -0.12, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.strokeStyle = C.cyan;
+  ctx.lineWidth = 3;
+  ctx.shadowColor = C.cyan;
+  ctx.shadowBlur = 10;
+  ctx.beginPath();
+  ctx.moveTo(-52, 10);
+  ctx.lineTo(15, 15);
+  ctx.moveTo(-52, -10);
+  ctx.lineTo(15, -15);
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  ctx.strokeStyle = C.yellow;
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(-48, -17);
+  ctx.lineTo(-84, -19);
+  ctx.moveTo(-48, 17);
+  ctx.lineTo(-84, 19);
+  ctx.stroke();
+
+  if (player && player.gunLevel >= 3) {
+    ctx.strokeStyle = C.green;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(-50, 0);
+    ctx.lineTo(-91, 0);
+    ctx.stroke();
+  }
+
+  if (player && player.gunLevel >= 5) {
+    ctx.strokeStyle = C.pink;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-12, -30);
+    ctx.lineTo(-70, -42);
+    ctx.moveTo(-12, 30);
+    ctx.lineTo(-70, 42);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+function drawEnemyShip(e) {
+  ctx.save();
+  ctx.translate(e.x, e.y);
+
+  // Glow especial para naves de oro y diamante
+  if (e.special === "gold" || e.special === "diamond") {
+    const glowColor = e.special === "gold" ? C.gold : C.diamond;
+    ctx.globalAlpha = 0.30 + Math.sin(frame * 0.12) * 0.10;
+    ctx.fillStyle = glowColor;
+    ctx.shadowColor = glowColor;
+    ctx.shadowBlur = e.special === "diamond" ? 36 : 28;
+    ctx.beginPath();
+    ctx.arc(0, 0, e.r + 22, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.globalAlpha = 1;
+  }
+
+  const body = ctx.createLinearGradient(-42, 0, 64, 0);
+  body.addColorStop(0, e.special === "diamond" ? "rgb(15,30,55)" : "rgb(10,15,35)");
+  body.addColorStop(0.45, e.color);
+  body.addColorStop(1, e.special === "gold" ? "rgb(255,245,180)" : (e.special === "diamond" ? "rgb(245,255,255)" : "rgb(255,235,235)"));
+
+  ctx.fillStyle = body;
+  ctx.strokeStyle = C.white;
+  ctx.lineWidth = 2;
+
+  ctx.beginPath();
+  ctx.moveTo(64, 0);
+  ctx.lineTo(18, -23);
+  ctx.lineTo(-38, -18);
+  ctx.lineTo(-54, 0);
+  ctx.lineTo(-38, 18);
+  ctx.lineTo(18, 23);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = e.color;
+  ctx.beginPath();
+  ctx.moveTo(-10, -18);
+  ctx.lineTo(-45, -40);
+  ctx.lineTo(-22, -12);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(-10, 18);
+  ctx.lineTo(-45, 40);
+  ctx.lineTo(-22, 12);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = C.red;
+  ctx.shadowColor = C.red;
+  ctx.shadowBlur = 12;
+  ctx.beginPath();
+  ctx.ellipse(24, 0, 12, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  ctx.fillStyle = C.orange;
+  ctx.beginPath();
+  ctx.moveTo(-54, -9);
+  ctx.lineTo(-75 - rand(0, 10), 0);
+  ctx.lineTo(-54, 9);
+  ctx.closePath();
+  ctx.fill();
+
+  if (e.maxHp > 1) {
+    const w = 58;
+    const pct = Math.max(0, e.hp / e.maxHp);
+
+    ctx.strokeStyle = C.red;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(-w / 2, -e.r - 22);
+    ctx.lineTo(w / 2, -e.r - 22);
+    ctx.stroke();
+
+    ctx.strokeStyle = C.green;
+    ctx.beginPath();
+    ctx.moveTo(-w / 2, -e.r - 22);
+    ctx.lineTo(-w / 2 + w * pct, -e.r - 22);
+    ctx.stroke();
+  }
+
+  if (e.special === "gold" || e.special === "diamond") {
+    ctx.shadowColor = e.special === "gold" ? C.gold : C.diamond;
+    ctx.shadowBlur = 14;
+    text(e.special === "gold" ? "GOLD" : "DIAMOND", 0, -e.r - 42, 16, e.special === "gold" ? C.gold : C.diamond, "center");
+    ctx.shadowBlur = 0;
+  }
+
+  ctx.restore();
+}
+
+function drawBoss() {
+  if (!boss) return;
+
+  ctx.save();
+  ctx.translate(boss.x, boss.y);
+
+  ctx.fillStyle = "rgba(255,198,80,0.18)";
+  ctx.beginPath();
+  ctx.arc(0, 0, boss.r + 25, 0, Math.PI * 2);
+  ctx.fill();
+
+  const grad = ctx.createLinearGradient(-80, 0, 95, 0);
+  grad.addColorStop(0, "rgb(40,10,10)");
+  grad.addColorStop(0.45, "rgb(255,90,60)");
+  grad.addColorStop(1, "rgb(255,230,140)");
+
+  ctx.fillStyle = grad;
+  ctx.strokeStyle = C.gold;
+  ctx.lineWidth = 3;
+
+  ctx.beginPath();
+  ctx.moveTo(100, 0);
+  ctx.lineTo(30, -62);
+  ctx.lineTo(-85, -38);
+  ctx.lineTo(-115, 0);
+  ctx.lineTo(-85, 38);
+  ctx.lineTo(30, 62);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = C.red;
+  ctx.shadowColor = C.red;
+  ctx.shadowBlur = 20;
+  ctx.beginPath();
+  ctx.arc(35, 0, 20, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  ctx.fillStyle = C.orange;
+  ctx.beginPath();
+  ctx.moveTo(-110, -18);
+  ctx.lineTo(-155 - rand(0, 15), 0);
+  ctx.lineTo(-110, 18);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.restore();
+
+  const w = canvas.width * 0.55;
+  const x = canvas.width * 0.225;
+  const y = 102;
+  const pct = boss.hp / boss.maxHp;
+
+  ctx.strokeStyle = C.red;
+  ctx.lineWidth = 12;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(x + w, y);
+  ctx.stroke();
+
+  ctx.strokeStyle = C.gold;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(x + w * pct, y);
+  ctx.stroke();
+
+  text("BOSS", canvas.width / 2, y - 16, 24, C.gold, "center");
+}
+
+function drawAsteroid(a) {
+  ctx.save();
+  ctx.translate(a.x, a.y);
+  ctx.rotate(a.angle);
+
+  ctx.fillStyle = C.darkGray;
+  ctx.strokeStyle = C.gray;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+
+  for (let i = 0; i < 11; i++) {
+    const ang = Math.PI * 2 * i / 11;
+    const wobble = a.r * (0.72 + 0.3 * Math.sin(i * 2.4 + a.r));
+    const x = Math.cos(ang) * wobble;
+    const y = Math.sin(ang) * wobble;
+
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.strokeStyle = "rgba(220,230,255,0.5)";
+  ctx.beginPath();
+  ctx.arc(-a.r * 0.25, -a.r * 0.18, Math.max(5, a.r * 0.18), 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawBullets() {
+  for (const b of bullets) {
+    ctx.strokeStyle = b.color;
+    ctx.shadowColor = b.color;
+    ctx.shadowBlur = 16;
+    ctx.lineWidth = b.enemy ? 4 : 5;
+
+    ctx.beginPath();
+
+    if (b.enemy) {
+      ctx.moveTo(b.x - 12, b.y);
+      ctx.lineTo(b.x + 12, b.y);
+    } else {
+      ctx.moveTo(b.x + 14, b.y);
+      ctx.lineTo(b.x - 18, b.y);
+    }
+
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    ctx.fillStyle = b.color;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawParticles() {
+  for (const t of engineTrails) {
+    const a = Math.max(0, t.life / t.max);
+    ctx.globalAlpha = a * 0.75;
+    ctx.fillStyle = t.color;
+    ctx.shadowColor = t.color;
+    ctx.shadowBlur = 12;
+    ctx.beginPath();
+    ctx.ellipse(t.x, t.y, t.size * 1.6, t.size * 0.75, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+  }
+
+  for (const t of enemyTrails) {
+    const a = Math.max(0, t.life / t.max);
+    ctx.globalAlpha = a * 0.38;
+    ctx.fillStyle = t.color;
+    ctx.beginPath();
+    ctx.ellipse(t.x, t.y, t.size * 1.2, t.size * 0.55, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  for (const p of particles) {
+    ctx.globalAlpha = Math.max(0, p.life / p.max);
+    ctx.fillStyle = p.color;
+    ctx.shadowColor = p.color;
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.globalAlpha = 1;
+  }
+
+  for (const f of floatingTexts) {
+    const a = Math.max(0, f.life / f.max);
+    ctx.globalAlpha = a;
+    text(f.text, f.x, f.y, 28, f.color, "center");
+    ctx.globalAlpha = 1;
+  }
+}
+
+function drawCoins() {
+  for (const c of coinsDrop) {
+    ctx.fillStyle = C.yellow;
+    ctx.strokeStyle = C.white;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = C.bg;
+    ctx.font = "bold 17px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText("$", c.x, c.y + 6);
+  }
+}
+
+function text(msg, x, y, size = 26, color = C.white, align = "left") {
+  ctx.fillStyle = color;
+  ctx.font = "bold " + size + "px Arial";
+  ctx.textAlign = align;
+  ctx.fillText(msg, x, y);
+}
+
+function centered(msg, y, size = 34, color = C.white) {
+  text(msg, canvas.width / 2, y, size, color, "center");
+}
+
+function drawButton(x, y, w, h, label, color, action, enabled = true) {
+  const hovering = mouse.x >= x && mouse.x <= x + w && mouse.y >= y && mouse.y <= y + h;
+
+  buttons.push({x, y, w, h, action, enabled});
+
+  ctx.save();
+  ctx.globalAlpha = enabled ? 1 : 0.45;
+
+  const bg = ctx.createLinearGradient(x, y, x + w, y + h);
+  bg.addColorStop(0, hovering && enabled ? "rgba(80,160,255,0.20)" : "rgba(10,22,45,0.92)");
+  bg.addColorStop(1, hovering && enabled ? "rgba(255,255,255,0.08)" : "rgba(3,8,22,0.92)");
+  ctx.fillStyle = bg;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = hovering && enabled ? 3 : 2;
+  ctx.shadowColor = hovering && enabled ? color : "rgba(0,0,0,0)";
+  ctx.shadowBlur = hovering && enabled ? 24 : 0;
+
+  roundRect(x, y, w, h, 16);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.globalAlpha = enabled ? 0.22 : 0.08;
+  ctx.fillStyle = "white";
+  roundRect(x + 10, y + 8, w - 20, Math.max(8, h * 0.22), 10);
+  ctx.fill();
+  ctx.globalAlpha = enabled ? 1 : 0.45;
+
+  ctx.shadowBlur = 0;
+  text(label, x + w / 2, y + h / 2 + 9, 24, enabled ? color : C.dim, "center");
+  ctx.restore();
+}
+
+function drawGlassPanel(x, y, w, h, color = C.cyan) {
+  ctx.save();
+  ctx.fillStyle = "rgba(5,10,24,0.50)";
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.5;
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 12;
+  roundRect(x, y, w, h, 22);
+  ctx.fill();
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.globalAlpha = 0.065;
+  ctx.fillStyle = "white";
+  roundRect(x + 12, y + 12, w - 24, h * 0.18, 14);
+  ctx.fill();
+  ctx.restore();
+}
+
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+function drawLeaderboard(x, y, w) {
+  const board = getLeaderboard();
+
+  text(tr("leaderboard"), x, y, 28, C.gold);
+
+  if (board.length === 0) {
+    text(tr("noScores"), x, y + 38, 20, C.dim);
+    return;
+  }
+
+  for (let i = 0; i < Math.min(board.length, 7); i++) {
+    const row = board[i];
+    const line = (i + 1) + ". " + row.name + "  " + row.score + "  L" + row.level;
+    text(line, x, y + 38 + i * 28, 20, i === 0 ? C.yellow : C.white);
+  }
+}
+
+function drawAccount() {
+  buttons = [];
+  drawBackground();
+  centered(tx("accountTitle"), canvas.height * 0.18, 58, C.cyan);
+  centered(tr("title"), canvas.height * 0.27, 42, C.white);
+  centered(tx("accountHelp"), canvas.height * 0.38, 26, C.gold);
+}
+
+
+function drawMath() {
+  buttons = [];
+  drawBackground();
+  drawParticles();
+
+  drawGlassPanel(canvas.width * 0.24, canvas.height * 0.16, canvas.width * 0.52, canvas.height * 0.62, C.gold);
+
+  centered(tx("mathTitle"), canvas.height * 0.25, 46, C.gold);
+  centered(tx("mathHelp"), canvas.height * 0.32, 26, C.white);
+  if (currentMath) centered(currentMath.text, canvas.height * 0.43, 62, C.cyan);
+  if (mathMessage) centered(mathMessage, canvas.height * 0.72, 30, C.red);
+  centered(tr("level") + " " + level + " → " + (level + 1), canvas.height * 0.82, 28, C.dim);
+}
+
+
+function drawSkins() {
+  buttons = [];
+  drawBackground();
+  drawGlassPanel(canvas.width * 0.16, canvas.height * 0.12, canvas.width * 0.68, canvas.height * 0.74, C.gold);
+  centered(tx("skins"), canvas.height * 0.20, 52, C.gold);
+  centered(tr("coins") + ": " + coins, canvas.height * 0.27, 28, C.yellow);
+
+  const startX = canvas.width * 0.26;
+  const startY = canvas.height * 0.34;
+  for (let i = 0; i < SKINS.length; i++) {
+    const s = SKINS[i];
+    const y = startY + i * 58;
+    const owned = ownedSkins.includes(s.id);
+    text(s.name + "  $" + s.cost, startX, y + 30, 25, s.glow);
+    let label = selectedSkin === s.id ? tx("equipped") : (owned ? tx("equip") : tx("buy"));
+    drawButton(startX + 360, y, 180, 44, label, s.glow, "skin_" + s.id, owned || coins >= s.cost);
+  }
+
+  drawButton(canvas.width / 2 - 160, canvas.height * 0.78, 320, 50, tx("back"), C.cyan, "back", true);
+}
+
+function drawMissions() {
+  buttons = [];
+  drawBackground();
+  ensureMissions();
+  drawGlassPanel(canvas.width * 0.18, canvas.height * 0.14, canvas.width * 0.64, canvas.height * 0.70, C.green);
+  centered(tx("missions"), canvas.height * 0.23, 52, C.green);
+
+  const x = canvas.width * 0.30;
+  let y = canvas.height * 0.34;
+  for (const m of missions) {
+    const progress = Math.min(missionStats[m.type], m.goal);
+    text((m.done ? "✅ " : "⬜ ") + missionLabel(m), x, y, 25, m.done ? C.green : C.white);
+    text(progress + " / " + m.goal + "   +$" + m.reward, x, y + 30, 21, C.gold);
+    y += 82;
+  }
+
+  drawButton(canvas.width / 2 - 160, canvas.height * 0.76, 320, 50, tx("back"), C.cyan, "back", true);
+}
+
+function drawAchievements() {
+  buttons = [];
+  drawBackground();
+  drawGlassPanel(canvas.width * 0.18, canvas.height * 0.14, canvas.width * 0.64, canvas.height * 0.70, C.gold);
+  centered(tx("achievements"), canvas.height * 0.23, 52, C.gold);
+
+  const list = achievements.length ? achievements : ["Sin logros todavía"];
+  const x = canvas.width * 0.34;
+  let y = canvas.height * 0.34;
+  for (let i = 0; i < Math.min(list.length, 10); i++) {
+    text("🏆 " + list[i], x, y, 24, C.yellow);
+    y += 36;
+  }
+
+  drawButton(canvas.width / 2 - 160, canvas.height * 0.76, 320, 50, tx("back"), C.cyan, "back", true);
+}
+
+function drawSettings() {
+  buttons = [];
+  drawBackground();
+
+  drawGlassPanel(canvas.width * 0.18, canvas.height * 0.12, canvas.width * 0.64, canvas.height * 0.76, C.gold);
+
+  centered(typeof tx === "function" ? tx("settings") : "AJUSTES", canvas.height * 0.22, 54, C.gold);
+  centered((typeof tx === "function" ? tx("mathMode") : mt("mathMode")) + ": " + (mathMode ? "ON" : "OFF"), canvas.height * 0.31, 30, mathMode ? C.green : C.red);
+
+  const cardW = 230;
+  const cardH = 105;
+  const x1 = canvas.width / 2 - cardW - 16;
+  const x2 = canvas.width / 2 + 16;
+  const y1 = canvas.height * 0.39;
+  const y2 = canvas.height * 0.55;
+
+  drawMenuCard(x1, y1, cardW, cardH, typeof tx === "function" ? tx("mathMode") : "MATH", mathMode ? "ON" : "OFF", mathMode ? C.red : C.green, "toggleMath", true);
+  drawMenuCard(x2, y1, cardW, cardH, mt("skins"), mt("skinsSub"), C.gold, "skins", true);
+  drawMenuCard(x1, y2, cardW, cardH, mt("missions"), mt("missionsSub"), C.green, "missions", true);
+  drawMenuCard(x2, y2, cardW, cardH, mt("achievements"), mt("achievementsSub"), C.yellow, "achievements", true);
+
+  drawButton(canvas.width / 2 - 175, canvas.height * 0.76, 350, 52, typeof tx === "function" ? tx("back") : mt("back"), C.cyan, "back", true);
+}
+
+
+function drawMenuCard(x, y, w, h, title, subtitle, color, action, enabled = true) {
+  const hovering = mouse.x >= x && mouse.x <= x + w && mouse.y >= y && mouse.y <= y + h;
+  buttons.push({x, y, w, h, action, enabled});
+
+  ctx.save();
+  ctx.globalAlpha = enabled ? 1 : 0.45;
+
+  const bg = ctx.createLinearGradient(x, y, x + w, y + h);
+  bg.addColorStop(0, hovering && enabled ? "rgba(255,255,255,0.16)" : "rgba(10,22,45,0.88)");
+  bg.addColorStop(1, hovering && enabled ? "rgba(255,210,95,0.13)" : "rgba(3,8,22,0.92)");
+  ctx.fillStyle = bg;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = hovering && enabled ? 3 : 2;
+  ctx.shadowColor = hovering && enabled ? color : "rgba(0,0,0,0)";
+  ctx.shadowBlur = hovering && enabled ? 24 : 10;
+
+  roundRect(x, y, w, h, 18);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.shadowBlur = 0;
+  text(title, x + w / 2, y + 36, 22, color, "center");
+  text(subtitle, x + w / 2, y + 65, 15, C.white, "center");
+
+  ctx.restore();
+}
+
+function drawStart() {
+  buttons = [];
+  drawBackground();
+
+  drawGlassPanel(canvas.width * 0.06, canvas.height * 0.06, canvas.width * 0.88, canvas.height * 0.88, C.gold);
+
+  centered(tr("title"), canvas.height * 0.12, 52, C.gold);
+
+  // Left panel: account + leaderboard
+  const leftX = canvas.width * 0.09;
+  const leftY = canvas.height * 0.18;
+
+  if (typeof playerName !== "undefined") {
+    text((mt("account")) + ": " + (playerName || "DAN"), leftX, leftY, 22, C.cyan);
+    drawButton(leftX, leftY + 18, 220, 40, mt("changeName"), C.dim, "changeName", true);
+  }
+
+  drawLeaderboard(leftX, leftY + 98, 260);
+
+  // Center ship and info
+  drawPlayerShip(canvas.width * 0.66, canvas.height * 0.28, 1.10);
+
+  centered("Naves GOLD y DIAMOND aparecen de repente y dan mas dinero", canvas.height * 0.45, 22, C.gold);
+  centered("Compra poderes en upgrades: Q Láser | E Escudo | F Bomba", canvas.height * 0.50, 22, C.white);
+  centered(tr("direction"), canvas.height * 0.55, 24, C.white);
+  centered(tr("controls") + " / ARROWS", canvas.height * 0.60, 22, C.dim);
+
+  // Main buttons
+  const progress = typeof getProgress === "function" ? getProgress() : null;
+
+  if (progress) {
+    centered((mt("savedProgress")) + ": " + tr("level") + " " + progress.level + " / " + (typeof MAX_LEVEL !== "undefined" ? MAX_LEVEL : 300), canvas.height * 0.66, 24, C.gold);
+    drawButton(canvas.width / 2 - 390, canvas.height * 0.70, 245, 46, mt("continueSaved"), C.green, "continueSaved", true);
+    drawButton(canvas.width / 2 - 122, canvas.height * 0.70, 245, 46, mt("newGame"), C.blue, "newgame", true);
+    drawButton(canvas.width / 2 + 146, canvas.height * 0.70, 245, 46, mt("eraseSave"), C.red, "eraseProgress", true);
+  } else {
+    drawButton(canvas.width / 2 - 185, canvas.height * 0.68, 370, 54, tr("start"), C.yellow, "newgame", true);
+  }
+
+  // Dashboard cards: fixed visible position
+  const cardW = 210;
+  const cardH = 88;
+  const gap = 18;
+  const totalW = cardW * 4 + gap * 3;
+  const x0 = canvas.width / 2 - totalW / 2;
+  const y0 = canvas.height * 0.80;
+
+  drawMenuCard(x0, y0, cardW, cardH, mt("skins"), mt("skinsSub"), C.gold, "skins", true);
+  drawMenuCard(x0 + (cardW + gap), y0, cardW, cardH, mt("missions"), mt("missionsSub"), C.green, "missions", true);
+  drawMenuCard(x0 + (cardW + gap) * 2, y0, cardW, cardH, mt("achievements"), mt("achievementsSub"), C.yellow, "achievements", true);
+  drawMenuCard(x0 + (cardW + gap) * 3, y0, cardW, cardH, mt("settings"), mt("settingsSub"), C.cyan, "settings", true);
+}
+
+function drawHUD() {
+  ctx.save();
+  ctx.fillStyle = "rgba(3,8,22,0.62)";
+  ctx.strokeStyle = "rgba(80,160,255,0.28)";
+  ctx.lineWidth = 1;
+  roundRect(14, 12, Math.min(780, canvas.width - 28), 78, 16);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+
+  text(tr("title"), 24, 38, 28, C.gold);
+  text(tr("level") + ": " + level + "/" + MAX_LEVEL, 24, 76, 23, C.cyan);
+  text(tr("lives") + ": " + player.lives + "/" + player.maxLives, 165, 76, 23, C.red);
+  text(tr("coins") + ": " + coins, 320, 76, 23, C.yellow);
+  text(tr("score") + ": " + score, 495, 76, 23, C.white);
+  text(tr("kills") + ": " + kills + "/" + killsNeeded, 615, 76, 23, C.green);
+
+  text("WASD / FLECHAS | SPACE | Q/E/F poderes", 24, canvas.height - 28, 22, C.cyan);
+
+  const px = canvas.width - 330;
+  const py = 26;
+  text("Q Laser x" + powerInventory.laser, px, py + 8, 18, powerInventory.laser > 0 ? C.cyan : C.dim);
+  text("E Shield x" + powerInventory.shield, px, py + 32, 18, powerInventory.shield > 0 ? C.green : C.dim);
+  text("F Bomb x" + powerInventory.bomb, px, py + 56, 18, powerInventory.bomb > 0 ? C.gold : C.dim);
+
+  if (storyTimer > 0 && storyMessage) {
+    centered(storyMessage, canvas.height * 0.18, 26, C.gold);
+  }
+}
+
+function drawPlaying() {
+  buttons = [];
+  drawBackground();
+
+  if (shake > 0) {
+    ctx.save();
+    ctx.translate(rand(-shake, shake) * 0.25, rand(-shake, shake) * 0.25);
+  }
+
+  drawPlayerShip(player.x, player.y, 1);
+  drawBullets();
+
+  if (megaLaserTimer > 0) {
+    ctx.strokeStyle = C.cyan;
+    ctx.shadowColor = C.cyan;
+    ctx.shadowBlur = 28;
+    ctx.lineWidth = 14;
+    ctx.beginPath();
+    ctx.moveTo(player.x - 65, player.y);
+    ctx.lineTo(0, player.y);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+  }
+
+  for (const e of enemies) {
+    drawEnemyShip(e);
+  }
+
+  if (boss) drawBoss();
+
+  for (const a of asteroids) {
+    drawAsteroid(a);
+  }
+
+  drawCoins();
+  drawParticles();
+
+  if (shake > 0) {
+    ctx.restore();
+  }
+
+  drawHUD();
+
+  if (levelBanner > 0) {
+    ctx.globalAlpha = Math.min(1, levelBanner / 60);
+    centered(tr("level") + " " + level, canvas.height * 0.22, 56, C.cyan);
+
+    if (level % 5 === 0) {
+      centered(tr("boss"), canvas.height * 0.30, 30, C.gold);
+    } else if (level > 1) {
+      centered(tr("harder"), canvas.height * 0.30, 30, C.white);
+    }
+
+    ctx.globalAlpha = 1;
+  }
+}
+
+function drawUpgrade() {
+  buttons = [];
+  drawBackground();
+  drawParticles();
+
+  drawGlassPanel(canvas.width * 0.07, canvas.height * 0.08, canvas.width * 0.86, canvas.height * 0.84, C.gold);
+
+  drawPlayerShip(canvas.width * 0.25, canvas.height * 0.52, 1.35);
+
+  centered(tr("level") + " " + (level - 1) + " " + tr("completed"), canvas.height * 0.11, 46, C.green);
+  centered(tr("prepare") + " " + level + " / " + MAX_LEVEL, canvas.height * 0.17, 32, C.cyan);
+  centered(tr("availableCoins") + ": " + coins, canvas.height * 0.23, 30, C.yellow);
+  centered(tr("reward") + ": +" + lastLevelReward, canvas.height * 0.28, 26, C.gold);
+
+  const x = canvas.width * 0.42;
+  const y = canvas.height * 0.36;
+  const buttonX = x + 420;
+  const buttonW = 170;
+  const buttonH = 44;
+
+  text(tr("upgrades"), x, y, 38, C.white);
+  text(tr("clickUpgrade"), x, y + 36, 20, C.dim);
+
+  text("U  " + tr("gun") + "  L" + player.gunLevel + "  |  " + tr("cost") + " $" + player.gunCost, x, y + 92, 27, C.yellow);
+  drawButton(buttonX, y + 62, buttonW, buttonH, tr("upgrade"), C.yellow, "gun", coins >= player.gunCost);
+
+  text("I  " + tr("engine") + "  L" + player.engineLevel + "  |  " + tr("cost") + " $" + player.engineCost, x, y + 152, 27, C.cyan);
+  drawButton(buttonX, y + 122, buttonW, buttonH, tr("upgrade"), C.cyan, "engine", coins >= player.engineCost);
+
+  text("O  " + tr("shield") + "  L" + player.shieldLevel + "  |  " + tr("cost") + " $" + player.shieldCost, x, y + 212, 27, C.green);
+  drawButton(buttonX, y + 182, buttonW, buttonH, tr("upgrade"), C.green, "shield", coins >= player.shieldCost);
+
+  text(tx("powers") + " - solo para el siguiente nivel", x, y + 270, 24, C.gold);
+  drawMenuCard(x, y + 292, 175, 82, "LASER", "$" + powerCosts.laser + "  x" + powerInventory.laser, C.cyan, "buyLaser", coins >= powerCosts.laser);
+  drawMenuCard(x + 190, y + 292, 175, 82, "SHIELD", "$" + powerCosts.shield + "  x" + powerInventory.shield, C.green, "buyShieldPower", coins >= powerCosts.shield);
+  drawMenuCard(x + 380, y + 292, 175, 82, "BOMB", "$" + powerCosts.bomb + "  x" + powerInventory.bomb, C.gold, "buyBomb", coins >= powerCosts.bomb);
+
+  centered(tr("lives") + ": " + player.lives + "/" + player.maxLives + "     " + tr("score") + ": " + score, canvas.height * 0.80, 28, C.white);
+
+  drawButton(canvas.width / 2 - 390, canvas.height * 0.87, 370, 54, tr("continue"), C.cyan, "continue", true);
+  drawButton(canvas.width / 2 + 20, canvas.height * 0.87, 370, 54, tr("menu"), C.gold, "mainmenu", true);
+}
+
+function drawGameOver() {
+  buttons = [];
+  drawBackground();
+  drawParticles();
+
+  drawGlassPanel(canvas.width * 0.22, canvas.height * 0.20, canvas.width * 0.56, canvas.height * 0.64, C.red);
+
+  centered(tr("gameover"), canvas.height * 0.32, 76, C.red);
+  centered(tr("finalScore") + ": " + score, canvas.height * 0.43, 35, C.yellow);
+  centered(tr("reached") + ": " + level, canvas.height * 0.50, 35, C.cyan);
+  centered(tr("restart"), canvas.height * 0.63, 32, C.white);
+  centered(tr("menu"), canvas.height * 0.70, 28, C.cyan);
+
+  drawLeaderboard(canvas.width / 2 - 160, canvas.height * 0.77, 320);
+}
+
+function draw() {
+  if (state === "account") drawAccount();
+  else if (state === "math") drawMath();
+  else if (state === "settings") drawSettings();
+  else if (state === "math") drawMath();
+  else if (state === "settings") drawSettings();
+  else if (state === "skins") drawSkins();
+  else if (state === "missions") drawMissions();
+  else if (state === "achievements") drawAchievements();
+  else if (state === "start") drawStart();
+  else if (state === "playing") drawPlaying();
+  else if (state === "upgrade") drawUpgrade();
+  else if (state === "gameover") drawGameOver();
+}
+
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+
+updateAccountUI();
+showAccountBox(!playerName);
+if (typeof updateAccountUI === "function") updateAccountUI();
+else {
+  mathSubmit.textContent = tx("check");
+  mathAnswer.placeholder = tx("check");
+}
+loop();
+</script>
+</body>
+</html>
